@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { fetchScan } from '../api/depcastApi.js';
 import StatusBadge from '../components/StatusBadge.jsx';
+import { useSlowLoading } from '../hooks/useSlowLoading.js';
 import { buildScanCsv, downloadCsv } from '../utils/exportCsv.js';
 import { filterResults, packageDetailPath, summarizeResults } from '../utils/results.js';
 
@@ -21,6 +22,7 @@ export default function ResultsPage() {
     },
     refetchInterval: q => (q.state.data?.state === 'running' ? 1500 : false),
   });
+  const isSlow = useSlowLoading(isLoading);
 
   const results = data?.results || [];
   const counts = useMemo(() => summarizeResults(results), [results]);
@@ -33,7 +35,11 @@ export default function ResultsPage() {
     return (
       <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-8 text-center">
         <p className="text-base font-medium text-slate-900">Loading scan results…</p>
-        <p className="mt-1 text-sm text-slate-500">Fetching saved results from DepCast API.</p>
+        <p className="mt-1 text-sm text-slate-500">
+          {isSlow
+            ? 'The server is waking up (free hosting sleeps after inactivity). This can take 30–60 seconds…'
+            : 'Fetching saved results from DepCast API.'}
+        </p>
       </div>
     );
   }

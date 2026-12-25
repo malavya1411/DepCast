@@ -1,9 +1,11 @@
 // Frontend API client: talks ONLY to the DepCast Express API.
 // No Supabase keys or direct database calls in client code.
+import { resolveApiUrl } from './url.js';
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
 async function request(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, options);
+  const res = await fetch(resolveApiUrl(path, API_BASE), options);
   let body = null;
   try {
     body = await res.json();

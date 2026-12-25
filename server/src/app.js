@@ -7,21 +7,43 @@ import { parsePackageJson } from './services/parsePackageJson.js';
 import { fetchFullPackument, getPackumentWithCache } from './services/registry.js';
 import { runScanBatch, evaluatePackageDoc, buildQuarterlyReleases } from './services/scanner.js';
 
+export function parseTrustProxy(value) {
+  if (value === undefined || value === null || value === '' || value === 'false' || value === '0') return false;
+  if (value === 'true') return true;
+  const num = Number(value);
+  if (Number.isInteger(num) && num >= 0) return num;
+  return value; // e.g. subnet string or Express preset
+}
+
+export function parseAllowedOrigins(value) {
+  return String(value || 'http://localhost:5173')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
 export function createApp({
   scorer,
   store,
   fetchPackumentImpl = fetchFullPackument,
   nowFn = () => Date.now(),
   rateLimitMax = CONFIG.rateLimitMaxScans,
+  trustProxy = parseTrustProxy(process.env.TRUST_PROXY),
+  corsOrigins = parseAllowedOrigins(process.env.CORS_ORIGIN),
 } = {}) {
   const app = express();
+  app.set('trust proxy', trustProxy);
 
   app.use(express.json({ limit: CONFIG.maxUploadBytes }));
 
-  // Basic CORS header for future local frontend.
-  const allowedOrigin = process.env.CORS_ORIGIN || 'http://localhost:5173';
+  // Exact-match CORS header for configured origins only.
+  const allowedOriginSet = new Set(corsOrigins);
   app.use((req, res, next) => {
-    res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
+    const origin = req.headers.origin;
+    if (origin && allowedOriginSet.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+    }
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     if (req.method === 'OPTIONS') return res.sendStatus(204);
@@ -60,6 +82,7 @@ export function createApp({
         packageCacheTtlHours: CONFIG.packageCacheTtlMs / 3600000,
         scanTtlDays: CONFIG.scanTtlMs / 86400000,
       },
+      trustProxy: app.get('trust proxy'),
       downloadFloorChecked: CONFIG.downloadFloorChecked,
     });
   });

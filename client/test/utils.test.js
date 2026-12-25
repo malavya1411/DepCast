@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sanitizeCsvCell, buildScanCsv } from '../src/utils/exportCsv.js';
 import { filterResults, summarizeResults, sortScanResults, packageDetailPath } from '../src/utils/results.js';
+import { resolveApiUrl } from '../src/api/url.js';
 
 test('sanitizeCsvCell neutralizes CSV formula injection prefixes and escapes quotes', () => {
   assert.equal(sanitizeCsvCell('=SUM(A1:A2)'), `"'=SUM(A1:A2)"`);
@@ -81,4 +82,12 @@ test('sortScanResults orders High, Medium, Already quiet, Lower risk, Not scored
     'unavail-run',
     'skip-dev',
   ]);
+});
+
+test('resolveApiUrl supports local Vite proxy and production VITE_API_BASE_URL', () => {
+  assert.equal(resolveApiUrl('/api/scan', ''), '/api/scan');
+  assert.equal(resolveApiUrl('/api/scan', undefined), '/api/scan');
+  assert.equal(resolveApiUrl('/api/scan', 'https://depcast-api.onrender.com'), 'https://depcast-api.onrender.com/api/scan');
+  assert.equal(resolveApiUrl('/api/scan', 'https://depcast-api.onrender.com/'), 'https://depcast-api.onrender.com/api/scan');
+  assert.equal(resolveApiUrl('api/health', 'https://depcast-api.onrender.com///'), 'https://depcast-api.onrender.com/api/health');
 });

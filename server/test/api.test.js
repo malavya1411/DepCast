@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createApp } from '../src/app.js';
+import { createApp, parseTrustProxy, parseAllowedOrigins } from '../src/app.js';
 import { createMemoryStore } from '../src/db/store.js';
 import { createScorer } from '../src/model/scorer.js';
 import { parsePackageJson } from '../src/services/parsePackageJson.js';
@@ -248,6 +248,59 @@ test('Express API end-to-end: statuses, scoped caveat, lower risk label, caching
     assert.equal(store._hasScanRaw(scanId), false);
     const afterExpRes = await fetch(`${baseUrl}/api/scan/${scanId}`);
     assert.equal(afterExpRes.status, 404);
+  } finally {
+    server.close();
+  }
+});
+
+test('parseTrustProxy, CORS exact-match origins, and per-IP rate limiting behind proxy', async () => {
+  assert.equal(parseTrustProxy(undefined), false);
+  assert.equal(parseTrustProxy('false'), false);
+  assert.equal(parseTrustProxy('0'), false);
+  assert.equal(parseTrustProxy('1'), 1);
+  assert.equal(parseTrustProxy('true'), true);
+  assert.deepEqual(parseAllowedOrigins('https://a.example, https://b.example'), ['https://a.example', 'https://b.example']);
+
+  const store = createMemoryStore();
+  const scorer = await createScorer({ mode: 'onnx' });
+  const app = createApp({
+    scorer,
+    store,
+    rateLimitMax: 1,
+    trustProxy: 1,
+    corsOrigins: ['https://depcast.vercel.app'],
+    fetchPackumentImpl: async name => ({ ok: true, doc: MOCK_DOCS[name] }),
+  });
+  const { server, baseUrl } = await startTestServer(app);
+
+  try {
+    // Allowed CORS origin echoed; disallowed origin omitted
+    const okCors = await fetch(`${baseUrl}/api/health`, { headers: { Origin: 'https://depcast.vercel.app' } });
+    assert.equal(okCors.headers.get('access-control-allow-origin'), 'https://depcast.vercel.app');
+    const badCors = await fetch(`${baseUrl}/api/health`, { headers: { Origin: 'https://evil.example' } });
+    assert.equal(badCors.headers.get('access-control-allow-origin'), null);
+
+    // Client A hits limit after 1 scan; Client B gets its own separate bucket
+    const scanA1 = await fetch(`${baseUrl}/api/scan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.10' },
+      body: JSON.stringify({ dependencies: { 'active-pkg': '^2.0.0' } }),
+    });
+    assert.equal(scanA1.status, 201);
+
+    const scanA2 = await fetch(`${baseUrl}/api/scan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.10' },
+      body: JSON.stringify({ dependencies: { 'active-pkg': '^2.0.0' } }),
+    });
+    assert.equal(scanA2.status, 429);
+
+    const scanB1 = await fetch(`${baseUrl}/api/scan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '198.51.100.20' },
+      body: JSON.stringify({ dependencies: { 'active-pkg': '^2.0.0' } }),
+    });
+    assert.equal(scanB1.status, 201);
   } finally {
     server.close();
   }

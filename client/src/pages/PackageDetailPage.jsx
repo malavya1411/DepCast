@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { fetchPackageDetail } from '../api/depcastApi.js';
 import StatusBadge from '../components/StatusBadge.jsx';
+import { useSlowLoading } from '../hooks/useSlowLoading.js';
 
 function formatRepoUrl(raw) {
   if (!raw || typeof raw !== 'string') return null;
@@ -21,11 +22,17 @@ export default function PackageDetailPage() {
     queryFn: () => fetchPackageDetail(decodedName),
     retry: (count, err) => (err?.status === 404 ? false : count < 2),
   });
+  const isSlow = useSlowLoading(isLoading);
 
   if (isLoading) {
     return (
       <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
-        Loading package metadata for <code className="font-mono">{decodedName}</code>…
+        <p>Loading package metadata for <code className="font-mono">{decodedName}</code>…</p>
+        {isSlow && (
+          <p className="mt-2 text-xs text-sky-800">
+            The server is waking up (free hosting sleeps after inactivity). This can take 30–60 seconds…
+          </p>
+        )}
       </div>
     );
   }

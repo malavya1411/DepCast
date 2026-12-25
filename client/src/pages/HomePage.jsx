@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { createScan } from '../api/depcastApi.js';
+import { useSlowLoading } from '../hooks/useSlowLoading.js';
 import { SAMPLE_PACKAGE_JSON } from '../utils/results.js';
 
 const MAX_UPLOAD_BYTES = 200 * 1024;
@@ -17,6 +18,7 @@ export default function HomePage() {
       navigate(`/scan/${data.scanId}`);
     },
   });
+  const isSlow = useSlowLoading(scanMutation.isPending);
 
   function submitParsed(obj) {
     setClientError('');
@@ -135,6 +137,15 @@ export default function HomePage() {
             className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
           >
             {errorMessage}
+          </div>
+        )}
+
+        {isSlow && (
+          <div
+            role="status"
+            className="rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-sm text-sky-900"
+          >
+            The server is waking up (free hosting sleeps after inactivity). Your scan should finish in 30–60 seconds…
           </div>
         )}
 
