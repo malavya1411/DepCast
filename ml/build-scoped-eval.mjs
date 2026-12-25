@@ -23,8 +23,9 @@ const CUTOFF = '2024-01-01';
 const CUTOFF_MS = Date.parse(CUTOFF);
 const DL_RANGE = '2023-10-03:2023-12-31';
 const MIN_DOWNLOADS = 1000;
-const TARGET_ELIGIBLE = 120;
+const TARGET_ELIGIBLE = 60;
 const POOL_SIZE = 3000;
+const PACKUMENT_CONCURRENCY = 6;
 
 function csvEscape(val) {
   if (val === null || val === undefined) return '';
@@ -65,55 +66,73 @@ async function main() {
   let eligibleBeforeDl = 0;
   let belowDl = 0;
 
-  console.log(`[Scoped eval] Scanning pool of ${pool.length} random scoped packages (target=${TARGET_ELIGIBLE} eligible with >= ${MIN_DOWNLOADS} dl)...`);
+  console.log(`[Scoped eval] Scanning pool of ${pool.length} random scoped packages (target=${TARGET_ELIGIBLE} eligible with >= ${MIN_DOWNLOADS} dl, packumentConcurrency=${PACKUMENT_CONCURRENCY}, downloadsConcurrency=1)...`);
 
-  for (const name of pool) {
-    if (rows.length >= TARGET_ELIGIBLE) break;
-    checkedPackuments++;
-    const doc = await fetchPackument(name, regStats);
-    if (!doc?.name) continue;
+  // Step 1: Fetch packuments in parallel (registry.npmjs.org handles this cleanly with 0 429s).
+  // Step 2: Query api.npmjs.org downloads strictly at concurrency 1 with 450ms delay.
+  const eligibleCandidates = [];
+  let poolCursor = 0;
 
-    const feat = extractFeatures(doc, CUTOFF_MS);
-    if (feat.status !== 'eligible') continue;
-    assertNoLeakage(doc, CUTOFF_MS, feat.past);
-    eligibleBeforeDl++;
+  while (rows.length < TARGET_ELIGIBLE && poolCursor < pool.length) {
+    const batch = pool.slice(poolCursor, poolCursor + 120);
+    poolCursor += batch.length;
 
-    let dl = null;
-    if (Object.prototype.hasOwnProperty.call(dlCache, name)) {
-      dl = dlCache[name];
-    } else {
-      const url = `https://api.npmjs.org/downloads/point/${DL_RANGE}/${encodePackageName(name)}`;
-      const res = await fetchWithRetry(url, { maxAttempts: 8, baseDelayMs: 2500, timeoutMs: 20000, stats: dlStats });
-      if (res.status === 404) {
-        dl = null;
-      } else if (!res.ok) {
-        throw new Error(`STOPPING: scoped downloads failed for ${name} with HTTP ${res.status}`);
-      } else {
-        const body = await res.json();
-        dl = typeof body?.downloads === 'number' ? body.downloads : null;
+    let idx = 0;
+    async function regWorker() {
+      while (true) {
+        const i = idx++;
+        if (i >= batch.length) return;
+        const name = batch[i];
+        checkedPackuments++;
+        const doc = await fetchPackument(name, regStats);
+        if (!doc?.name) continue;
+        const feat = extractFeatures(doc, CUTOFF_MS);
+        if (feat.status !== 'eligible') continue;
+        assertNoLeakage(doc, CUTOFF_MS, feat.past);
+        eligibleCandidates.push({ name, doc, feat });
       }
-      dlCache[name] = dl;
-      await writeFile(SCOPED_DL_CACHE, JSON.stringify(dlCache));
-      await sleep(450);
+    }
+    await Promise.all(Array.from({ length: PACKUMENT_CONCURRENCY }, () => regWorker()));
+
+    while (eligibleCandidates.length > 0 && rows.length < TARGET_ELIGIBLE) {
+      const { name, doc, feat } = eligibleCandidates.shift();
+      eligibleBeforeDl++;
+
+      let dl = null;
+      if (Object.prototype.hasOwnProperty.call(dlCache, name)) {
+        dl = dlCache[name];
+      } else {
+        const url = `https://api.npmjs.org/downloads/point/${DL_RANGE}/${encodePackageName(name)}`;
+        const res = await fetchWithRetry(url, { maxAttempts: 8, baseDelayMs: 2500, timeoutMs: 20000, stats: dlStats });
+        if (res.status === 404) {
+          dl = null;
+        } else if (!res.ok) {
+          throw new Error(`STOPPING: scoped downloads failed for ${name} with HTTP ${res.status}`);
+        } else {
+          const body = await res.json();
+          dl = typeof body?.downloads === 'number' ? body.downloads : null;
+        }
+        dlCache[name] = dl;
+        await writeFile(SCOPED_DL_CACHE, JSON.stringify(dlCache));
+        await sleep(450);
+      }
+
+      if (dl === null || dl < MIN_DOWNLOADS) {
+        belowDl++;
+        continue;
+      }
+
+      rows.push({
+        package: doc.name,
+        cutoff: CUTOFF,
+        ...feat.features,
+        downloads_90d: dl,
+        publisher: feat.latestPublisher,
+        went_quiet: computeWentQuietLabel(doc, CUTOFF_MS),
+      });
     }
 
-    if (dl === null || dl < MIN_DOWNLOADS) {
-      belowDl++;
-      continue;
-    }
-
-    rows.push({
-      package: doc.name,
-      cutoff: CUTOFF,
-      ...feat.features,
-      downloads_90d: dl,
-      publisher: feat.latestPublisher,
-      went_quiet: computeWentQuietLabel(doc, CUTOFF_MS),
-    });
-
-    if (rows.length % 20 === 0 || rows.length === TARGET_ELIGIBLE) {
-      console.log(`  [Scoped eval] ${rows.length}/${TARGET_ELIGIBLE} collected (scanned=${checkedPackuments}, eligiblePreDl=${eligibleBeforeDl}, dlReqs=${dlStats.requests}, 429s=${dlStats.rateLimited})`);
-    }
+    console.log(`  [Scoped eval] scanned=${checkedPackuments}/${pool.length}, eligiblePreDl=${eligibleBeforeDl}, rows=${rows.length}/${TARGET_ELIGIBLE}, dlReqs=${dlStats.requests}, dl429s=${dlStats.rateLimited}`);
   }
 
   const cols = [

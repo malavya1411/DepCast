@@ -1,0 +1,179 @@
+{
+  "evaluated_at": "2026-12-25T12:40:38.821177+00:00",
+  "git": {
+    "commit": "59fb25df0135dc4c506a19d1cd447e20255c856d",
+    "dirty": true
+  },
+  "primary_model_locked_on_2022": "model_with_downloads",
+  "risk_thresholds_from_2022": {
+    "rule_days_since_release": {
+      "high_min": 607.0,
+      "medium_min": 393.0
+    },
+    "model_no_downloads": {
+      "high_min": 0.825608,
+      "medium_min": 0.688842
+    },
+    "model_with_downloads": {
+      "high_min": 0.823051,
+      "medium_min": 0.689384
+    }
+  },
+  "slices": {
+    "all_test_2024": {
+      "rows": 2413,
+      "base_rate": 0.4542,
+      "rule_quiet_12m": {
+        "rows": 2413,
+        "base_rate": 0.4542,
+        "pr_auc": 0.6197,
+        "precision_at_10": 0.756
+      },
+      "rule_days_since_release": {
+        "rows": 2413,
+        "base_rate": 0.4542,
+        "pr_auc": 0.7447,
+        "precision_at_10": 0.8133
+      },
+      "model_no_downloads": {
+        "rows": 2413,
+        "base_rate": 0.4542,
+        "pr_auc": 0.7753,
+        "precision_at_10": 0.8714
+      },
+      "model_with_downloads": {
+        "rows": 2413,
+        "base_rate": 0.4542,
+        "pr_auc": 0.778,
+        "precision_at_10": 0.8714
+      }
+    },
+    "downloads_ge_13000": {
+      "rows": 1038,
+      "base_rate": 0.3709,
+      "rule_quiet_12m": {
+        "rows": 1038,
+        "base_rate": 0.3709,
+        "pr_auc": 0.5272,
+        "precision_at_10": 0.6794
+      },
+      "rule_days_since_release": {
+        "rows": 1038,
+        "base_rate": 0.3709,
+        "pr_auc": 0.6645,
+        "precision_at_10": 0.7087
+      },
+      "model_no_downloads": {
+        "rows": 1038,
+        "base_rate": 0.3709,
+        "pr_auc": 0.6914,
+        "precision_at_10": 0.8058
+      },
+      "model_with_downloads": {
+        "rows": 1038,
+        "base_rate": 0.3709,
+        "pr_auc": 0.6953,
+        "precision_at_10": 0.7961
+      }
+    },
+    "absent_from_training": {
+      "rows": 1389,
+      "base_rate": 0.4766,
+      "rule_quiet_12m": {
+        "rows": 1389,
+        "base_rate": 0.4766,
+        "pr_auc": 0.6576,
+        "precision_at_10": 0.8031
+      },
+      "rule_days_since_release": {
+        "rows": 1389,
+        "base_rate": 0.4766,
+        "pr_auc": 0.7891,
+        "precision_at_10": 0.8623
+      },
+      "model_no_downloads": {
+        "rows": 1389,
+        "base_rate": 0.4766,
+        "pr_auc": 0.8048,
+        "precision_at_10": 0.8913
+      },
+      "model_with_downloads": {
+        "rows": 1389,
+        "base_rate": 0.4766,
+        "pr_auc": 0.8075,
+        "precision_at_10": 0.9058
+      }
+    },
+    "scoped_eval_2024": {
+      "rows": 60,
+      "base_rate": 0.35,
+      "rule_quiet_12m": {
+        "rows": 60,
+        "base_rate": 0.35,
+        "pr_auc": 0.5553,
+        "precision_at_10": 0.8889
+      },
+      "rule_days_since_release": {
+        "rows": 60,
+        "base_rate": 0.35,
+        "pr_auc": 0.668,
+        "precision_at_10": 0.8333
+      },
+      "model_no_downloads": {
+        "rows": 60,
+        "base_rate": 0.35,
+        "pr_auc": 0.6743,
+        "precision_at_10": 0.8333
+      },
+      "model_with_downloads": {
+        "rows": 60,
+        "base_rate": 0.35,
+        "pr_auc": 0.6517,
+        "precision_at_10": 0.8333
+      }
+    }
+  },
+  "bootstrap_vs_days_since_release_all_test_2024": {
+    "model_no_downloads": {
+      "n_boot": 2000,
+      "unique_packages": 2413,
+      "pr_auc_diff": {
+        "mean": 0.0305,
+        "ci95_low": 0.016,
+        "ci95_high": 0.0463
+      },
+      "precision_at_10_diff": {
+        "mean": 0.0658,
+        "ci95_low": 0.0124,
+        "ci95_high": 0.1203
+      }
+    },
+    "model_with_downloads": {
+      "n_boot": 2000,
+      "unique_packages": 2413,
+      "pr_auc_diff": {
+        "mean": 0.0331,
+        "ci95_low": 0.0167,
+        "ci95_high": 0.05
+      },
+      "precision_at_10_diff": {
+        "mean": 0.0592,
+        "ci95_low": 0.0083,
+        "ci95_high": 0.112
+      }
+    }
+  },
+  "prd_release_gate": {
+    "rule": "Primary model selected on 2022 must beat rule_days_since_release on BOTH PR-AUC and precision@top10% on all 2024 test rows.",
+    "primary_model": "model_with_downloads",
+    "primary_pr_auc_diff": 0.0333,
+    "primary_precision_at_10_diff": 0.0581,
+    "passed": true,
+    "secondary_model_for_transparency": {
+      "model": "model_no_downloads",
+      "pr_auc_diff": 0.0306,
+      "precision_at_10_diff": 0.0581,
+      "would_pass": true
+    }
+  }
+}
