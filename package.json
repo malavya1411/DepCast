@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test shared/features.test.mjs ml/pilot.test.mjs server/test/*.test.js",
+    "test": "node --test shared/features.test.mjs ml/pilot.test.mjs server/test/*.test.js client/test/*.test.js",
     "start": "node --env-file-if-exists=.env server/src/index.js"
   },
   "dependencies": {

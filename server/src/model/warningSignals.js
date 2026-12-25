@@ -8,6 +8,7 @@
 //   - releases_12m === 0      (redundant with days_since_release >= 365)
 //   - days_since_release 180-364 (53.58% went-quiet vs 47.16% base; +0.0642)
 //   - publishers_24m === 1    (dropped; kept as a neutral fact on package detail)
+//   - slowing release pace    (dropped per M4 review)
 
 export function computeWarningSignals(features, maxSignals = 3) {
   if (!features) return [];
@@ -29,12 +30,6 @@ export function computeWarningSignals(features, maxSignals = 3) {
   // 3. total_releases <= 5 (72.54% went-quiet vs 42.30% otherwise, +0.3023 lift)
   if (features.total_releases <= 5) {
     signals.push(`Few stable releases overall (${features.total_releases})`);
-  }
-
-  // 4. Slowing pace: releases_12m < prior 12m (55.84% went-quiet vs 32.27% otherwise, +0.2357 lift)
-  const prior12m = features.releases_24m - features.releases_12m;
-  if (features.releases_12m < prior12m) {
-    signals.push('Release pace slowed compared with the prior 12 months');
   }
 
   return signals.slice(0, maxSignals);

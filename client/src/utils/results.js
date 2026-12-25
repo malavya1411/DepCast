@@ -1,0 +1,59 @@
+export const SAMPLE_PACKAGE_JSON = {
+  name: 'depcast-sample-app',
+  version: '1.0.0',
+  dependencies: {
+    express: '^4.21.0',
+    lodash: '^4.17.21',
+    '@babel/core': '^7.24.0',
+    request: '^2.88.2',
+    'local-helper': 'file:../local-helper',
+    'custom-fork': 'git+https://github.com/example/custom-fork.git',
+  },
+  devDependencies: {
+    moment: '^2.30.1',
+    chalk: '^5.3.0',
+  },
+};
+
+export const NOT_SCORED_STATUSES = new Set([
+  'too_new',
+  'no_release_before_cutoff',
+  'unavailable',
+  'skipped',
+]);
+
+export function summarizeResults(results = []) {
+  const counts = {
+    high: 0,
+    medium: 0,
+    low: 0,
+    already_quiet: 0,
+    not_scored: 0,
+  };
+  for (const r of results) {
+    if (r.status === 'high') counts.high++;
+    else if (r.status === 'medium') counts.medium++;
+    else if (r.status === 'low') counts.low++;
+    else if (r.status === 'already_quiet') counts.already_quiet++;
+    else counts.not_scored++;
+  }
+  return counts;
+}
+
+export function filterResults(results = [], { status = 'all', type = 'all', query = '' } = {}) {
+  const q = query.trim().toLowerCase();
+  return results.filter(r => {
+    if (status === 'not_scored') {
+      if (!NOT_SCORED_STATUSES.has(r.status)) return false;
+    } else if (status !== 'all' && r.status !== status) {
+      return false;
+    }
+    if (type !== 'all' && r.type !== type) return false;
+    if (q && !r.name.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+export function packageDetailPath(name) {
+  return `/package/${encodeURIComponent(name)}`;
+}

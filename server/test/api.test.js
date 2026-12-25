@@ -123,17 +123,17 @@ test('fetchFullPackument retries transient 429 and detects unpublished stubs', a
   assert.equal(stub.reason, 'unpublished');
 });
 
-test('computeWarningSignals keeps only validated rules (no single-publisher, no 180-364d)', () => {
-  // 250 days + 1 publisher alone must produce NO warning signals.
+test('computeWarningSignals keeps only 3 validated rules (no single-publisher, 180-364d, or slowing pace)', () => {
+  // 250 days + 1 publisher + slowing pace must produce NO warning signals.
   assert.deepEqual(computeWarningSignals({
     days_since_release: 250,
-    releases_12m: 4,
+    releases_12m: 1,
     releases_24m: 6,
     total_releases: 20,
     publishers_24m: 1,
   }), []);
 
-  // 420 days + low releases + few total fires up to 3.
+  // 420 days + low releases + few total fires all 3 remaining signals.
   const sigs = computeWarningSignals({
     days_since_release: 420,
     releases_12m: 0,
@@ -144,6 +144,7 @@ test('computeWarningSignals keeps only validated rules (no single-publisher, no 
   assert.equal(sigs.length, 3);
   assert.match(sigs[0], /No stable release for 14 months/);
   assert.ok(!sigs.some(s => /single publisher/i.test(s)));
+  assert.ok(!sigs.some(s => /slowed/i.test(s)));
 });
 
 test('Express API end-to-end: statuses, scoped caveat, lower risk label, caching, expiry deletion', async () => {
