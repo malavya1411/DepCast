@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test shared/features.test.mjs ml/pilot.test.mjs server/test/*.test.js",
-    "start": "node server/src/index.js"
+    "start": "node --env-file-if-exists=.env server/src/index.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

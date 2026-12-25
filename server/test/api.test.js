@@ -123,7 +123,17 @@ test('fetchFullPackument retries transient 429 and detects unpublished stubs', a
   assert.equal(stub.reason, 'unpublished');
 });
 
-test('computeWarningSignals returns up to 3 validated signals', () => {
+test('computeWarningSignals keeps only validated rules (no single-publisher, no 180-364d)', () => {
+  // 250 days + 1 publisher alone must produce NO warning signals.
+  assert.deepEqual(computeWarningSignals({
+    days_since_release: 250,
+    releases_12m: 4,
+    releases_24m: 6,
+    total_releases: 20,
+    publishers_24m: 1,
+  }), []);
+
+  // 420 days + low releases + few total fires up to 3.
   const sigs = computeWarningSignals({
     days_since_release: 420,
     releases_12m: 0,
@@ -133,6 +143,7 @@ test('computeWarningSignals returns up to 3 validated signals', () => {
   });
   assert.equal(sigs.length, 3);
   assert.match(sigs[0], /No stable release for 14 months/);
+  assert.ok(!sigs.some(s => /single publisher/i.test(s)));
 });
 
 test('Express API end-to-end: statuses, scoped caveat, lower risk label, caching, expiry deletion', async () => {
@@ -159,6 +170,20 @@ test('Express API end-to-end: statuses, scoped caveat, lower risk label, caching
       body: huge,
     });
     assert.equal(hugeRes.status, 413);
+
+    // 1b. More than 200 dependencies is rejected clearly with HTTP 400 (none silently skipped)
+    const manyDeps = {};
+    for (let i = 0; i < 205; i++) manyDeps[`dep-${i}`] = '^1.0.0';
+    const manyRes = await fetch(`${baseUrl}/api/scan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dependencies: manyDeps }),
+    });
+    assert.equal(manyRes.status, 400);
+    const manyBody = await manyRes.json();
+    console.log('[>200 deps response]', manyRes.status, JSON.stringify(manyBody));
+    assert.match(manyBody.error, /205/);
+    assert.match(manyBody.error, /200/);
 
     // 2. Scan with mixed dependency types
     const scanRes = await fetch(`${baseUrl}/api/scan`, {
