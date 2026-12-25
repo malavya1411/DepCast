@@ -109,7 +109,7 @@ export default function HomePage() {
             type="button"
             onClick={handleSample}
             disabled={scanMutation.isPending}
-            className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center justify-center rounded-lg border border-slate-400 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 shadow-sm hover:border-slate-900 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-900/20 disabled:opacity-50"
           >
             Try a sample project
           </button>

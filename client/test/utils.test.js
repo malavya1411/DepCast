@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sanitizeCsvCell, buildScanCsv } from '../src/utils/exportCsv.js';
-import { filterResults, summarizeResults, packageDetailPath } from '../src/utils/results.js';
+import { filterResults, summarizeResults, sortScanResults, packageDetailPath } from '../src/utils/results.js';
 
 test('sanitizeCsvCell neutralizes CSV formula injection prefixes and escapes quotes', () => {
   assert.equal(sanitizeCsvCell('=SUM(A1:A2)'), `"'=SUM(A1:A2)"`);
@@ -53,4 +53,32 @@ test('summarizeResults and filterResults handle all status buckets and search', 
   assert.equal(filterResults(rows, { type: 'development' }).length, 2);
   assert.equal(filterResults(rows, { query: 'SCOPE' }).length, 1);
   assert.equal(packageDetailPath('@babel/core'), '/package/%40babel%2Fcore');
+});
+
+test('sortScanResults orders High, Medium, Already quiet, Lower risk, Not scored; runtime before dev', () => {
+  const input = [
+    { name: 'skip-dev', status: 'skipped', type: 'development' },
+    { name: 'low-dev', status: 'low', type: 'development' },
+    { name: 'low-run', status: 'low', type: 'runtime' },
+    { name: 'quiet-dev', status: 'already_quiet', type: 'development' },
+    { name: 'quiet-run', status: 'already_quiet', type: 'runtime' },
+    { name: 'unavail-run', status: 'unavailable', type: 'runtime' },
+    { name: 'med-run', status: 'medium', type: 'runtime' },
+    { name: 'high-dev', status: 'high', type: 'development' },
+    { name: 'high-run', status: 'high', type: 'runtime' },
+    { name: 'new-run', status: 'too_new', type: 'runtime' },
+  ];
+  const ordered = sortScanResults(input).map(r => r.name);
+  assert.deepEqual(ordered, [
+    'high-run',
+    'high-dev',
+    'med-run',
+    'quiet-run',
+    'quiet-dev',
+    'low-run',
+    'low-dev',
+    'new-run',
+    'unavail-run',
+    'skip-dev',
+  ]);
 });

@@ -80,6 +80,7 @@ export default function ResultsPage() {
 
   const inProgress = data.state === 'running';
   const hasUnavailable = results.some(r => r.status === 'unavailable');
+  const scoredCount = counts.high + counts.medium + counts.low;
 
   function handleExportCsv() {
     const csv = buildScanCsv(filtered);
@@ -92,8 +93,16 @@ export default function ResultsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Scan results</h1>
           <p className="mt-1 text-sm text-slate-600">
-            {data.done} / {data.total} direct dependencies checked · Model{' '}
-            <code className="font-mono text-xs">{data.meta?.modelVersion || 'lgbm-no-dl-v1'}</code>
+            {inProgress ? (
+              <>Scanning {data.done} / {data.total} direct dependencies…</>
+            ) : (
+              <>
+                <strong className="font-semibold text-slate-800">{scoredCount}</strong> scored ·{' '}
+                <strong className="font-semibold text-slate-800">{counts.already_quiet}</strong> already quiet ·{' '}
+                <strong className="font-semibold text-slate-800">{counts.not_scored}</strong> not scored
+              </>
+            )}{' '}
+            · Model <code className="font-mono text-xs">{data.meta?.modelVersion || 'lgbm-no-dl-v1'}</code>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -138,7 +147,7 @@ export default function ResultsPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5 sm:gap-3">
         <SummaryCard label="High risk" count={counts.high} accent="text-rose-700" active={statusFilter === 'high'} onClick={() => setStatusFilter(statusFilter === 'high' ? 'all' : 'high')} />
         <SummaryCard label="Medium risk" count={counts.medium} accent="text-amber-700" active={statusFilter === 'medium'} onClick={() => setStatusFilter(statusFilter === 'medium' ? 'all' : 'medium')} />
         <SummaryCard label="Lower risk" count={counts.low} accent="text-emerald-700" active={statusFilter === 'low'} onClick={() => setStatusFilter(statusFilter === 'low' ? 'all' : 'low')} />
@@ -189,24 +198,24 @@ export default function ResultsPage() {
           <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
             <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-4 py-3">Package</th>
-                <th className="px-4 py-3">Version</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Last release</th>
-                <th className="px-4 py-3">Top warning signal</th>
+                <th className="px-3 py-2.5 sm:px-4 sm:py-3">Package</th>
+                <th className="w-32 max-w-[130px] px-3 py-2.5 sm:px-4 sm:py-3">Version</th>
+                <th className="px-3 py-2.5 sm:px-4 sm:py-3">Type</th>
+                <th className="px-3 py-2.5 sm:px-4 sm:py-3">Status</th>
+                <th className="px-3 py-2.5 sm:px-4 sm:py-3">Last release</th>
+                <th className="px-3 py-2.5 sm:px-4 sm:py-3">Top warning signal</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filtered.map(item => (
                 <tr key={item.name} className="hover:bg-slate-50/70">
-                  <td className="px-4 py-3 font-medium">
+                  <td className="px-3 py-2.5 font-medium sm:px-4 sm:py-3">
                     {item.status === 'skipped' || item.status === 'unavailable' ? (
-                      <span className="text-slate-700">{item.name}</span>
+                      <span className="break-all text-slate-700">{item.name}</span>
                     ) : (
                       <Link
                         to={packageDetailPath(item.name)}
-                        className="text-slate-900 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-900"
+                        className="break-all text-slate-900 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-900"
                       >
                         {item.name}
                       </Link>
@@ -224,15 +233,20 @@ export default function ResultsPage() {
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-3 font-mono text-xs text-slate-600">{item.version || '—'}</td>
-                  <td className="px-4 py-3 text-xs capitalize text-slate-600">{item.type}</td>
-                  <td className="px-4 py-3">
+                  <td
+                    title={item.version || undefined}
+                    className="max-w-[130px] truncate px-3 py-2.5 font-mono text-xs text-slate-600 sm:px-4 sm:py-3"
+                  >
+                    {item.version || '—'}
+                  </td>
+                  <td className="px-3 py-2.5 text-xs capitalize text-slate-600 sm:px-4 sm:py-3">{item.type}</td>
+                  <td className="px-3 py-2.5 sm:px-4 sm:py-3">
                     <StatusBadge status={item.status} label={item.riskLabel} />
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap font-mono text-xs text-slate-600">
+                  <td className="px-3 py-2.5 whitespace-nowrap font-mono text-xs text-slate-600 sm:px-4 sm:py-3">
                     {item.lastRelease || '—'}
                   </td>
-                  <td className="px-4 py-3 text-xs text-slate-600">
+                  <td className="px-3 py-2.5 text-xs text-slate-600 sm:px-4 sm:py-3">
                     {item.warningSignals?.length
                       ? item.warningSignals[0]
                       : item.status === 'skipped'
@@ -265,12 +279,12 @@ function SummaryCard({ label, count, accent, active, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-xl border bg-white p-3.5 text-left transition ${
+      className={`min-w-0 rounded-xl border bg-white p-3 text-left transition sm:p-3.5 ${
         active ? 'border-slate-900 ring-1 ring-slate-900' : 'border-slate-200 hover:border-slate-300'
       }`}
     >
-      <div className="text-xs font-medium text-slate-500">{label}</div>
-      <div className={`mt-1 text-2xl font-bold ${accent}`}>{count}</div>
+      <div className="truncate text-xs font-medium text-slate-500">{label}</div>
+      <div className={`mt-1 text-xl font-bold sm:text-2xl ${accent}`}>{count}</div>
     </button>
   );
 }

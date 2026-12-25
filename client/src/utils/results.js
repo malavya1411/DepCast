@@ -40,9 +40,30 @@ export function summarizeResults(results = []) {
   return counts;
 }
 
+export const DEFAULT_SORT_ORDER = {
+  high: 0,
+  medium: 1,
+  already_quiet: 2,
+  low: 3,
+  too_new: 4,
+  no_release_before_cutoff: 4,
+  unavailable: 4,
+  skipped: 4,
+};
+
+export function sortScanResults(results = []) {
+  return [...results].sort((a, b) => {
+    const rankA = DEFAULT_SORT_ORDER[a.status] ?? 4;
+    const rankB = DEFAULT_SORT_ORDER[b.status] ?? 4;
+    if (rankA !== rankB) return rankA - rankB;
+    if (a.type !== b.type) return a.type === 'runtime' ? -1 : 1;
+    return String(a.name).localeCompare(String(b.name));
+  });
+}
+
 export function filterResults(results = [], { status = 'all', type = 'all', query = '' } = {}) {
   const q = query.trim().toLowerCase();
-  return results.filter(r => {
+  const filtered = results.filter(r => {
     if (status === 'not_scored') {
       if (!NOT_SCORED_STATUSES.has(r.status)) return false;
     } else if (status !== 'all' && r.status !== status) {
@@ -52,6 +73,7 @@ export function filterResults(results = [], { status = 'all', type = 'all', quer
     if (q && !r.name.toLowerCase().includes(q)) return false;
     return true;
   });
+  return sortScanResults(filtered);
 }
 
 export function packageDetailPath(name) {
