@@ -1,0 +1,788 @@
+{
+  "generatedAt": "2026-12-25T11:03:28.786Z",
+  "config": {
+    "runDate": "2026-12-25",
+    "nameListPackage": "all-the-package-names",
+    "nameListVersion": "2.0.2665",
+    "seed": 42,
+    "scope": "unscoped_only",
+    "sampleSize": 145000,
+    "targetUniqueEligiblePackages": 5000,
+    "minDownloads90d": 1000,
+    "cutoffs": [
+      "2020-01-01",
+      "2021-01-01",
+      "2022-01-01",
+      "2024-01-01"
+    ],
+    "stableReleaseRule": "semver X.Y.Z(+build) with no prerelease tag; timestamp from time[version], never time.modified",
+    "downloadsConcurrency": 1,
+    "downloadsDelayMs": 450,
+    "packumentsConcurrency": 4,
+    "packumentsDelayMs": 80,
+    "knownLimitations": [
+      "Scoped packages (@scope/pkg) excluded from training because api.npmjs.org rejects them in bulk lookups; evaluated separately in M2.",
+      "System-wide 1-day outage on 2023-11-03 returned 0 downloads for all packages in the 2024-01-01 window (~1.1% of 90-day window).",
+      "Rare package-specific zero-download histories exist on api.npmjs.org (e.g. express returned 0 for 2019-10-03:2019-12-31 and 2020-10-03:2020-12-31); no packages are manually patched or whitelisted.",
+      "Unpublished stubs and deleted packages cannot be recovered from the live registry."
+    ]
+  },
+  "totalRows": 9803,
+  "totalUniquePackages": 5267,
+  "totalAbandoned": 4581,
+  "overallPositiveRate": 0.4673,
+  "duplicatePackageCutoffRows": 0,
+  "missingValuesByColumn": {
+    "package": 0,
+    "cutoff": 0,
+    "age_days": 0,
+    "days_since_release": 0,
+    "releases_12m": 0,
+    "releases_24m": 0,
+    "total_releases": 0,
+    "median_gap_days": 0,
+    "publishers_24m": 0,
+    "dependency_count": 0,
+    "downloads_90d": 0,
+    "publisher": 19,
+    "abandoned": 0
+  },
+  "perCutoff": {
+    "2020-01-01": {
+      "rows": 2347,
+      "uniquePackages": 2347,
+      "abandoned": 1113,
+      "positiveRate": 0.4742,
+      "exclusions": {
+        "below_download_floor": 4705,
+        "missing_download_entry": 0,
+        "no_release_before_cutoff": 31,
+        "too_new": 524,
+        "already_quiet": 1633
+      }
+    },
+    "2021-01-01": {
+      "rows": 2583,
+      "uniquePackages": 2583,
+      "abandoned": 1223,
+      "positiveRate": 0.4735,
+      "exclusions": {
+        "below_download_floor": 3720,
+        "missing_download_entry": 0,
+        "no_release_before_cutoff": 38,
+        "too_new": 622,
+        "already_quiet": 2277
+      }
+    },
+    "2022-01-01": {
+      "rows": 2460,
+      "uniquePackages": 2460,
+      "abandoned": 1149,
+      "positiveRate": 0.4671,
+      "exclusions": {
+        "below_download_floor": 3605,
+        "missing_download_entry": 0,
+        "no_release_before_cutoff": 34,
+        "too_new": 400,
+        "already_quiet": 2741
+      }
+    },
+    "2024-01-01": {
+      "rows": 2413,
+      "uniquePackages": 2413,
+      "abandoned": 1096,
+      "positiveRate": 0.4542,
+      "exclusions": {
+        "below_download_floor": 2550,
+        "missing_download_entry": 0,
+        "no_release_before_cutoff": 43,
+        "too_new": 557,
+        "already_quiet": 3677
+      }
+    }
+  },
+  "topPublishersByRowCount": [
+    {
+      "publisher": "sindresorhus",
+      "rowCount": 103,
+      "uniquePackages": 38,
+      "shareOfRowsPct": 1.05
+    },
+    {
+      "publisher": "wooorm",
+      "rowCount": 92,
+      "uniquePackages": 29,
+      "shareOfRowsPct": 0.94
+    },
+    {
+      "publisher": "ionicabizau",
+      "rowCount": 49,
+      "uniquePackages": 17,
+      "shareOfRowsPct": 0.5
+    },
+    {
+      "publisher": "royston",
+      "rowCount": 29,
+      "uniquePackages": 8,
+      "shareOfRowsPct": 0.3
+    },
+    {
+      "publisher": "balena.io",
+      "rowCount": 29,
+      "uniquePackages": 11,
+      "shareOfRowsPct": 0.3
+    },
+    {
+      "publisher": "ljharb",
+      "rowCount": 28,
+      "uniquePackages": 11,
+      "shareOfRowsPct": 0.29
+    },
+    {
+      "publisher": "brentvatne",
+      "rowCount": 26,
+      "uniquePackages": 14,
+      "shareOfRowsPct": 0.27
+    },
+    {
+      "publisher": "erossignon",
+      "rowCount": 23,
+      "uniquePackages": 8,
+      "shareOfRowsPct": 0.23
+    },
+    {
+      "publisher": "wandalen",
+      "rowCount": 22,
+      "uniquePackages": 10,
+      "shareOfRowsPct": 0.22
+    },
+    {
+      "publisher": "achingbrain",
+      "rowCount": 21,
+      "uniquePackages": 12,
+      "shareOfRowsPct": 0.21
+    },
+    {
+      "publisher": "(unknown)",
+      "rowCount": 19,
+      "uniquePackages": 18,
+      "shareOfRowsPct": 0.19
+    },
+    {
+      "publisher": "matteo.collina",
+      "rowCount": 18,
+      "uniquePackages": 9,
+      "shareOfRowsPct": 0.18
+    },
+    {
+      "publisher": "75lb",
+      "rowCount": 18,
+      "uniquePackages": 7,
+      "shareOfRowsPct": 0.18
+    },
+    {
+      "publisher": "wix-ci-publisher",
+      "rowCount": 17,
+      "uniquePackages": 5,
+      "shareOfRowsPct": 0.17
+    },
+    {
+      "publisher": "rax-publisher",
+      "rowCount": 17,
+      "uniquePackages": 8,
+      "shareOfRowsPct": 0.17
+    },
+    {
+      "publisher": "feross",
+      "rowCount": 17,
+      "uniquePackages": 7,
+      "shareOfRowsPct": 0.17
+    },
+    {
+      "publisher": "tencentcloudapi",
+      "rowCount": 17,
+      "uniquePackages": 9,
+      "shareOfRowsPct": 0.17
+    },
+    {
+      "publisher": "azu",
+      "rowCount": 16,
+      "uniquePackages": 9,
+      "shareOfRowsPct": 0.16
+    },
+    {
+      "publisher": "chrisguttandin",
+      "rowCount": 16,
+      "uniquePackages": 4,
+      "shareOfRowsPct": 0.16
+    },
+    {
+      "publisher": "blakeembrey",
+      "rowCount": 16,
+      "uniquePackages": 5,
+      "shareOfRowsPct": 0.16
+    }
+  ],
+  "random20AuditRows": [
+    {
+      "package": "plurall-button",
+      "cutoff": "2020-01-01",
+      "downloads_90d": 3570,
+      "features": {
+        "age_days": 788,
+        "days_since_release": 159,
+        "releases_12m": 5,
+        "releases_24m": 75,
+        "total_releases": 93,
+        "median_gap_days": 1,
+        "publishers_24m": 1,
+        "dependency_count": 4
+      },
+      "abandoned": 0,
+      "lastReleasesBeforeCutoff": [
+        "1.5.31@2019-02-25",
+        "1.5.32@2019-03-07",
+        "1.5.33@2019-07-25"
+      ],
+      "firstReleasesInNext24m": [
+        "1.5.34@2020-07-21",
+        "1.5.35@2020-07-24",
+        "1.5.36@2021-01-18"
+      ]
+    },
+    {
+      "package": "macaca-coverage",
+      "cutoff": "2024-01-01",
+      "downloads_90d": 8354,
+      "features": {
+        "age_days": 2205,
+        "days_since_release": 251,
+        "releases_12m": 4,
+        "releases_24m": 4,
+        "total_releases": 13,
+        "median_gap_days": 10,
+        "publishers_24m": 1,
+        "dependency_count": 7
+      },
+      "abandoned": 1,
+      "lastReleasesBeforeCutoff": [
+        "1.1.0@2023-04-25",
+        "1.1.1@2023-04-25",
+        "1.1.2@2023-04-25"
+      ],
+      "firstReleasesInNext24m": []
+    },
+    {
+      "package": "telephone-clients",
+      "cutoff": "2021-01-01",
+      "downloads_90d": 37352,
+      "features": {
+        "age_days": 881,
+        "days_since_release": 22,
+        "releases_12m": 86,
+        "releases_24m": 367,
+        "total_releases": 527,
+        "median_gap_days": 0,
+        "publishers_24m": 1,
+        "dependency_count": 4
+      },
+      "abandoned": 0,
+      "lastReleasesBeforeCutoff": [
+        "1.14.37@2020-10-14",
+        "1.9.10@2020-12-02",
+        "1.9.11@2020-12-10"
+      ],
+      "firstReleasesInNext24m": [
+        "1.9.12@2021-01-19",
+        "1.9.13@2021-03-15",
+        "1.3.71@2021-03-17"
+      ]
+    },
+    {
+      "package": "react-livechat",
+      "cutoff": "2020-01-01",
+      "downloads_90d": 64659,
+      "features": {
+        "age_days": 752,
+        "days_since_release": 446,
+        "releases_12m": 0,
+        "releases_24m": 12,
+        "total_releases": 24,
+        "median_gap_days": 3,
+        "publishers_24m": 1,
+        "dependency_count": 1
+      },
+      "abandoned": 1,
+      "lastReleasesBeforeCutoff": [
+        "1.0.28@2018-08-23",
+        "1.0.29@2018-10-11",
+        "1.1.1@2018-10-11"
+      ],
+      "firstReleasesInNext24m": []
+    },
+    {
+      "package": "domconstants",
+      "cutoff": "2021-01-01",
+      "downloads_90d": 17094,
+      "features": {
+        "age_days": 602,
+        "days_since_release": 602,
+        "releases_12m": 0,
+        "releases_24m": 2,
+        "total_releases": 2,
+        "median_gap_days": 0,
+        "publishers_24m": 1,
+        "dependency_count": 0
+      },
+      "abandoned": 0,
+      "lastReleasesBeforeCutoff": [
+        "0.1.0@2019-05-10",
+        "0.1.1@2019-05-10"
+      ],
+      "firstReleasesInNext24m": [
+        "0.1.2@2021-01-08",
+        "1.0.0@2022-10-28"
+      ]
+    },
+    {
+      "package": "ngx-splitinput",
+      "cutoff": "2021-01-01",
+      "downloads_90d": 1513,
+      "features": {
+        "age_days": 641,
+        "days_since_release": 449,
+        "releases_12m": 0,
+        "releases_24m": 10,
+        "total_releases": 10,
+        "median_gap_days": 0,
+        "publishers_24m": 1,
+        "dependency_count": 1
+      },
+      "abandoned": 1,
+      "lastReleasesBeforeCutoff": [
+        "0.7.1@2019-04-04",
+        "0.7.2@2019-04-04",
+        "0.7.3@2019-10-10"
+      ],
+      "firstReleasesInNext24m": []
+    },
+    {
+      "package": "formio-workers",
+      "cutoff": "2024-01-01",
+      "downloads_90d": 25117,
+      "features": {
+        "age_days": 2047,
+        "days_since_release": 10,
+        "releases_12m": 14,
+        "releases_24m": 18,
+        "total_releases": 50,
+        "median_gap_days": 15,
+        "publishers_24m": 3,
+        "dependency_count": 13
+      },
+      "abandoned": 0,
+      "lastReleasesBeforeCutoff": [
+        "1.19.4@2023-11-27",
+        "1.19.5@2023-12-12",
+        "1.20.0@2023-12-21"
+      ],
+      "firstReleasesInNext24m": [
+        "1.20.1@2024-01-16",
+        "1.21.0@2024-02-07",
+        "1.20.2@2024-02-16"
+      ]
+    },
+    {
+      "package": "proxy-lists",
+      "cutoff": "2020-01-01",
+      "downloads_90d": 1867,
+      "features": {
+        "age_days": 1543,
+        "days_since_release": 48,
+        "releases_12m": 6,
+        "releases_24m": 11,
+        "total_releases": 34,
+        "median_gap_days": 15,
+        "publishers_24m": 1,
+        "dependency_count": 6
+      },
+      "abandoned": 0,
+      "lastReleasesBeforeCutoff": [
+        "1.19.0@2019-07-26",
+        "1.20.0@2019-08-03",
+        "1.20.1@2019-11-14"
+      ],
+      "firstReleasesInNext24m": [
+        "1.20.2@2020-03-25",
+        "1.21.0@2020-04-29",
+        "1.22.0@2020-04-30"
+      ]
+    },
+    {
+      "package": "timesnap",
+      "cutoff": "2022-01-01",
+      "downloads_90d": 5042,
+      "features": {
+        "age_days": 1403,
+        "days_since_release": 5,
+        "releases_12m": 5,
+        "releases_24m": 8,
+        "total_releases": 16,
+        "median_gap_days": 35,
+        "publishers_24m": 1,
+        "dependency_count": 4
+      },
+      "abandoned": 0,
+      "lastReleasesBeforeCutoff": [
+        "0.3.0@2021-06-14",
+        "0.3.1@2021-12-16",
+        "0.3.2@2021-12-27"
+      ],
+      "firstReleasesInNext24m": [
+        "0.3.3@2022-04-03"
+      ]
+    },
+    {
+      "package": "mini-html-webpack-plugin",
+      "cutoff": "2020-01-01",
+      "downloads_90d": 1363701,
+      "features": {
+        "age_days": 661,
+        "days_since_release": 23,
+        "releases_12m": 3,
+        "releases_24m": 12,
+        "total_releases": 12,
+        "median_gap_days": 2,
+        "publishers_24m": 2,
+        "dependency_count": 1
+      },
+      "abandoned": 0,
+      "lastReleasesBeforeCutoff": [
+        "1.0.0@2019-05-17",
+        "2.0.0@2019-07-19",
+        "2.1.0@2019-12-08"
+      ],
+      "firstReleasesInNext24m": [
+        "2.2.0@2020-01-06",
+        "2.2.1@2020-01-29",
+        "3.0.0@2020-03-31"
+      ]
+    },
+    {
+      "package": "fade-props",
+      "cutoff": "2020-01-01",
+      "downloads_90d": 1091,
+      "features": {
+        "age_days": 1224,
+        "days_since_release": 468,
+        "releases_12m": 0,
+        "releases_24m": 1,
+        "total_releases": 6,
+        "median_gap_days": 102,
+        "publishers_24m": 1,
+        "dependency_count": 0
+      },
+      "abandoned": 1,
+      "lastReleasesBeforeCutoff": [
+        "2.0.0@2017-07-30",
+        "2.1.0@2017-11-10",
+        "2.1.1@2018-09-20"
+      ],
+      "firstReleasesInNext24m": []
+    },
+    {
+      "package": "ts-serializer",
+      "cutoff": "2020-01-01",
+      "downloads_90d": 2377,
+      "features": {
+        "age_days": 1160,
+        "days_since_release": 90,
+        "releases_12m": 3,
+        "releases_24m": 3,
+        "total_releases": 7,
+        "median_gap_days": 3,
+        "publishers_24m": 1,
+        "dependency_count": 0
+      },
+      "abandoned": 0,
+      "lastReleasesBeforeCutoff": [
+        "2.2.2@2019-08-12",
+        "2.2.3@2019-08-12",
+        "2.2.4@2019-10-02"
+      ],
+      "firstReleasesInNext24m": [
+        "2.2.5@2020-03-08",
+        "2.2.6@2020-05-11"
+      ]
+    },
+    {
+      "package": "rewrite-imports",
+      "cutoff": "2021-01-01",
+      "downloads_90d": 3769189,
+      "features": {
+        "age_days": 1255,
+        "days_since_release": 637,
+        "releases_12m": 0,
+        "releases_24m": 4,
+        "total_releases": 12,
+        "median_gap_days": 12,
+        "publishers_24m": 1,
+        "dependency_count": 0
+      },
+      "abandoned": 0,
+      "lastReleasesBeforeCutoff": [
+        "2.0.1@2019-01-20",
+        "2.0.2@2019-04-04",
+        "2.0.3@2019-04-04"
+      ],
+      "firstReleasesInNext24m": [
+        "3.0.0@2021-06-03"
+      ]
+    },
+    {
+      "package": "global-dirs",
+      "cutoff": "2022-01-01",
+      "downloads_90d": 168394309,
+      "features": {
+        "age_days": 1650,
+        "days_since_release": 354,
+        "releases_12m": 1,
+        "releases_24m": 2,
+        "total_releases": 7,
+        "median_gap_days": 146,
+        "publishers_24m": 1,
+        "dependency_count": 1
+      },
+      "abandoned": 0,
+      "lastReleasesBeforeCutoff": [
+        "2.0.1@2019-11-08",
+        "2.1.0@2020-12-14",
+        "3.0.0@2021-01-12"
+      ],
+      "firstReleasesInNext24m": [
+        "3.0.1@2022-11-16",
+        "4.0.0@2023-11-06"
+      ]
+    },
+    {
+      "package": "ember-cli-mdc-switch",
+      "cutoff": "2021-01-01",
+      "downloads_90d": 5362,
+      "features": {
+        "age_days": 870,
+        "days_since_release": 3,
+        "releases_12m": 11,
+        "releases_24m": 32,
+        "total_releases": 94,
+        "median_gap_days": 1,
+        "publishers_24m": 1,
+        "dependency_count": 5
+      },
+      "abandoned": 0,
+      "lastReleasesBeforeCutoff": [
+        "2.0.0@2020-12-27",
+        "2.0.4@2020-12-29",
+        "2.0.5@2020-12-29"
+      ],
+      "firstReleasesInNext24m": [
+        "2.0.6@2021-01-02",
+        "2.0.7@2021-01-02",
+        "2.0.10@2021-01-04"
+      ]
+    },
+    {
+      "package": "nav-frontend-grid-style",
+      "cutoff": "2022-01-01",
+      "downloads_90d": 5680,
+      "features": {
+        "age_days": 1667,
+        "days_since_release": 330,
+        "releases_12m": 3,
+        "releases_24m": 9,
+        "total_releases": 29,
+        "median_gap_days": 7,
+        "publishers_24m": 2,
+        "dependency_count": 0
+      },
+      "abandoned": 0,
+      "lastReleasesBeforeCutoff": [
+        "0.2.26@2021-01-29",
+        "1.0.1@2021-02-01",
+        "1.0.2@2021-02-05"
+      ],
+      "firstReleasesInNext24m": [
+        "1.0.3@2022-08-04"
+      ]
+    },
+    {
+      "package": "react-native-scalable-image",
+      "cutoff": "2020-01-01",
+      "downloads_90d": 44022,
+      "features": {
+        "age_days": 1041,
+        "days_since_release": 125,
+        "releases_12m": 3,
+        "releases_24m": 10,
+        "total_releases": 19,
+        "median_gap_days": 9,
+        "publishers_24m": 1,
+        "dependency_count": 0
+      },
+      "abandoned": 0,
+      "lastReleasesBeforeCutoff": [
+        "0.5.0@2019-01-26",
+        "0.5.1@2019-05-01",
+        "1.0.0@2019-08-28"
+      ],
+      "firstReleasesInNext24m": [
+        "1.1.0@2021-02-12"
+      ]
+    },
+    {
+      "package": "pouchdb-browser",
+      "cutoff": "2022-01-01",
+      "downloads_90d": 42964,
+      "features": {
+        "age_days": 2055,
+        "days_since_release": 522,
+        "releases_12m": 0,
+        "releases_24m": 2,
+        "total_releases": 33,
+        "median_gap_days": 13,
+        "publishers_24m": 2,
+        "dependency_count": 6
+      },
+      "abandoned": 0,
+      "lastReleasesBeforeCutoff": [
+        "7.1.1@2019-06-14",
+        "7.2.1@2020-02-16",
+        "7.2.2@2020-07-27"
+      ],
+      "firstReleasesInNext24m": [
+        "7.3.0@2022-04-13",
+        "7.3.1@2022-11-11",
+        "8.0.0@2022-12-15"
+      ]
+    },
+    {
+      "package": "add-variable-declarations",
+      "cutoff": "2021-01-01",
+      "downloads_90d": 65829,
+      "features": {
+        "age_days": 1788,
+        "days_since_release": 463,
+        "releases_12m": 0,
+        "releases_24m": 7,
+        "total_releases": 46,
+        "median_gap_days": 7,
+        "publishers_24m": 1,
+        "dependency_count": 4
+      },
+      "abandoned": 0,
+      "lastReleasesBeforeCutoff": [
+        "4.0.5@2019-07-19",
+        "4.0.6@2019-07-24",
+        "4.0.7@2019-09-25"
+      ],
+      "firstReleasesInNext24m": [
+        "5.0.0@2022-12-04"
+      ]
+    },
+    {
+      "package": "mikro-orm-entity-factory",
+      "cutoff": "2024-01-01",
+      "downloads_90d": 1686,
+      "features": {
+        "age_days": 1045,
+        "days_since_release": 617,
+        "releases_12m": 0,
+        "releases_24m": 1,
+        "total_releases": 10,
+        "median_gap_days": 0,
+        "publishers_24m": 1,
+        "dependency_count": 0
+      },
+      "abandoned": 1,
+      "lastReleasesBeforeCutoff": [
+        "0.3.0@2021-06-29",
+        "0.4.0@2021-06-30",
+        "1.0.0@2022-04-23"
+      ],
+      "firstReleasesInNext24m": []
+    }
+  ],
+  "runStats": {
+    "elapsedSeconds": 2532,
+    "sampleSize": 145000,
+    "candidatesMeetingMinDownloads": 9240,
+    "downloadSummary": [
+      {
+        "cutoff": "2020-01-01",
+        "window": "2019-10-03:2019-12-31",
+        "totalChunks": 1133,
+        "cacheHits": 1133,
+        "requests": 0,
+        "retries": 0,
+        "rateLimited": 0,
+        "timeouts": 0,
+        "errors": 0,
+        "nullResults": 2008,
+        "zeroDownloads": 98581,
+        "geMinDownloads": 4535
+      },
+      {
+        "cutoff": "2021-01-01",
+        "window": "2020-10-03:2020-12-31",
+        "totalChunks": 1133,
+        "cacheHits": 1133,
+        "requests": 0,
+        "retries": 0,
+        "rateLimited": 0,
+        "timeouts": 0,
+        "errors": 0,
+        "nullResults": 2008,
+        "zeroDownloads": 89583,
+        "geMinDownloads": 5520
+      },
+      {
+        "cutoff": "2022-01-01",
+        "window": "2021-10-03:2021-12-31",
+        "totalChunks": 1133,
+        "cacheHits": 1133,
+        "requests": 0,
+        "retries": 0,
+        "rateLimited": 0,
+        "timeouts": 0,
+        "errors": 0,
+        "nullResults": 2009,
+        "zeroDownloads": 79663,
+        "geMinDownloads": 5635
+      },
+      {
+        "cutoff": "2024-01-01",
+        "window": "2023-10-03:2023-12-31",
+        "totalChunks": 1133,
+        "cacheHits": 184,
+        "requests": 978,
+        "retries": 29,
+        "rateLimited": 29,
+        "timeouts": 0,
+        "errors": 0,
+        "nullResults": 1975,
+        "zeroDownloads": 58917,
+        "geMinDownloads": 6690
+      }
+    ],
+    "packumentStats": {
+      "total": 9240,
+      "cached": 0,
+      "fetched": 9240,
+      "missing": 0,
+      "failed": 0,
+      "requests": 9240,
+      "retries": 0,
+      "rateLimited": 0,
+      "errors": 0
+    }
+  }
+}
