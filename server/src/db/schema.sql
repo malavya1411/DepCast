@@ -66,10 +66,24 @@ alter table public.projects enable row level security;
 alter table public.project_dependencies enable row level security;
 alter table public.alerts enable row level security;
 
--- Server-only tables (packages, snapshots, scans): no anon/authenticated policies.
+-- Server-only tables (packages, snapshots, scans): no anon/authenticated grants or policies.
 -- Only the Express API using the server-side SUPABASE_SERVICE_ROLE_KEY can read/write them.
+revoke all on table public.packages from anon, authenticated;
+revoke all on table public.snapshots from anon, authenticated;
+revoke all on table public.scans from anon, authenticated;
+revoke all on table public.projects from anon, authenticated;
+revoke all on table public.project_dependencies from anon, authenticated;
+revoke all on table public.alerts from anon, authenticated;
 
--- P1 user-owned tables: users can only access their own rows.
+grant select, insert, update, delete on table public.packages to service_role;
+grant select, insert, update, delete on table public.snapshots to service_role;
+grant select, insert, update, delete on table public.scans to service_role;
+grant select, insert, update, delete on table public.projects to service_role;
+grant select, insert, update, delete on table public.project_dependencies to service_role;
+grant select, insert, update, delete on table public.alerts to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
+-- P1 user-owned tables: users can only access their own rows (when authenticated grants are added in P1).
 drop policy if exists "users manage own projects" on public.projects;
 create policy "users manage own projects"
   on public.projects for all

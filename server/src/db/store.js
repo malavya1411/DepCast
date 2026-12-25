@@ -60,7 +60,9 @@ export function createMemoryStore() {
 }
 
 export function createSupabaseStore({ url, serviceRoleKey }) {
-  const client = createClient(url, serviceRoleKey, {
+  // Accept origin-only URLs or ones copied with a trailing /rest/v1/ path.
+  const origin = new URL(url).origin;
+  const client = createClient(origin, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
