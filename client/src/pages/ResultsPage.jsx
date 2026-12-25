@@ -3,20 +3,28 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { fetchScan } from '../api/depcastApi.js';
 import StatusBadge from '../components/StatusBadge.jsx';
+import methodReport from '../data/method-report.json';
 import { useSlowLoading } from '../hooks/useSlowLoading.js';
 import { buildScanCsv, downloadCsv } from '../utils/exportCsv.js';
-import { filterResults, nextScanPollInterval, packageDetailPath, summarizeResults } from '../utils/results.js';
+import { filterResults, hasLowerRiskManySignals, LOWER_RISK_MANY_SIGNALS_NOTE, nextScanPollInterval, packageDetailPath, summarizeResults } from '../utils/results.js';
 
 export default function ResultsPage() {
   const { id } = useParams();
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [query, setQuery] = useState('');
+  const [wakingUp, setWakingUp] = useState(false);
   const pollCountRef = useRef(0);
 
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: ['scan', id],
-    queryFn: () => fetchScan(id),
+    queryFn: async () => {
+      try {
+        return await fetchScan(id, { onWakingUp: setWakingUp });
+      } finally {
+        setWakingUp(false);
+      }
+    },
     retry: (failureCount, err) => {
       if ([404, 410, 429].includes(err?.status)) return false;
       return failureCount < 2;
@@ -27,7 +35,7 @@ export default function ResultsPage() {
       return interval;
     },
   });
-  const isSlow = useSlowLoading(isLoading);
+  const isSlow = useSlowLoading(isLoading) || (isLoading && wakingUp);
 
   const results = data?.results || [];
   const counts = useMemo(() => summarizeResults(results), [results]);
@@ -166,6 +174,18 @@ export default function ResultsPage() {
         <SummaryCard label="Not scored" count={counts.not_scored} accent="text-slate-600" active={statusFilter === 'not_scored'} onClick={() => setStatusFilter(statusFilter === 'not_scored' ? 'all' : 'not_scored')} />
       </div>
 
+      <p className="text-xs text-slate-600">
+        <strong>Observed 2024 group rates</strong> (random npm sample, not a probability for any individual package):{' '}
+        {methodReport.bandDistribution2024NoDownloads
+          .map(b => `${b.band} ${Math.round(b.wentQuietRate * 100)}%`)
+          .join(' · ')}
+        {' '}went quiet within 24 months.{' '}
+        <Link to="/method" className="underline underline-offset-2 hover:text-slate-900">
+          See Method for sample size and details
+        </Link>
+        .
+      </p>
+
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
         <input
           type="search"
@@ -267,6 +287,11 @@ export default function ResultsPage() {
                           : ['too_new', 'no_release_before_cutoff'].includes(item.status)
                             ? 'Not enough release history'
                             : 'No warning signals were triggered'}
+                    {hasLowerRiskManySignals(item) && (
+                      <p className="mt-1 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] text-amber-900">
+                        {LOWER_RISK_MANY_SIGNALS_NOTE}
+                      </p>
+                    )}
                   </td>
                 </tr>
               ))}

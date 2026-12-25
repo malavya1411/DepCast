@@ -76,6 +76,13 @@ export function filterResults(results = [], { status = 'all', type = 'all', quer
   return sortScanResults(filtered);
 }
 
+export const LOWER_RISK_MANY_SIGNALS_NOTE =
+  'Lower risk by the model, but it has several warning signals. In past tests, about 2 in 3 such packages went quiet.';
+
+export function hasLowerRiskManySignals(item) {
+  return item?.status === 'low' && (item?.warningSignals?.length ?? 0) >= 2;
+}
+
 export function packageDetailPath(name) {
   return `/package/${encodeURIComponent(name)}`;
 }

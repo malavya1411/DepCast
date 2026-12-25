@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { fetchPackageDetail } from '../api/depcastApi.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import { useSlowLoading } from '../hooks/useSlowLoading.js';
+import { hasLowerRiskManySignals, LOWER_RISK_MANY_SIGNALS_NOTE } from '../utils/results.js';
 
 function formatRepoUrl(raw) {
   if (!raw || typeof raw !== 'string') return null;
@@ -16,13 +17,20 @@ function formatRepoUrl(raw) {
 export default function PackageDetailPage() {
   const { name } = useParams();
   const decodedName = name || '';
+  const [wakingUp, setWakingUp] = useState(false);
 
   const { data, error, isLoading } = useQuery({
     queryKey: ['package', decodedName],
-    queryFn: () => fetchPackageDetail(decodedName),
+    queryFn: async () => {
+      try {
+        return await fetchPackageDetail(decodedName, { onWakingUp: setWakingUp });
+      } finally {
+        setWakingUp(false);
+      }
+    },
     retry: (count, err) => (err?.status === 404 ? false : count < 2),
   });
-  const isSlow = useSlowLoading(isLoading);
+  const isSlow = useSlowLoading(isLoading) || (isLoading && wakingUp);
 
   if (isLoading) {
     return (
@@ -132,6 +140,11 @@ export default function PackageDetailPage() {
         ) : (
           <p className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700">
             No warning signals were triggered. This does not mean the package is guaranteed to remain maintained.
+          </p>
+        )}
+        {hasLowerRiskManySignals(data) && (
+          <p className="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-sm font-medium text-amber-950">
+            {LOWER_RISK_MANY_SIGNALS_NOTE}
           </p>
         )}
       </section>

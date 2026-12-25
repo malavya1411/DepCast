@@ -98,6 +98,20 @@
       "wentQuietRate": 0.3264
     }
   ],
+  "lowerRiskWith2PlusSignals": {
+    "2022": {
+      "rows": 94,
+      "bandTotal": 1724,
+      "shareOfBandPct": 5.45,
+      "wentQuietRate": 0.6596
+    },
+    "2024": {
+      "rows": 92,
+      "bandTotal": 1719,
+      "shareOfBandPct": 5.35,
+      "wentQuietRate": 0.6957
+    }
+  },
   "slices": {
     "all_test_2024": {
       "rows": 2413,

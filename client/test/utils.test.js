@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sanitizeCsvCell, buildScanCsv } from '../src/utils/exportCsv.js';
+import { readFile } from 'node:fs/promises';
 import { filterResults, summarizeResults, sortScanResults, nextScanPollInterval, packageDetailPath } from '../src/utils/results.js';
-import { resolveApiUrl } from '../src/api/url.js';
+import { resolveApiUrl, shouldRetryWakeUp } from '../src/api/url.js';
 
 test('sanitizeCsvCell neutralizes CSV formula injection prefixes and escapes quotes', () => {
   assert.equal(sanitizeCsvCell('=SUM(A1:A2)'), `"'=SUM(A1:A2)"`);
@@ -108,4 +109,42 @@ test('nextScanPollInterval backs off so a 10-minute slow scan + 5 refreshes stay
   const manualRefreshes = 5;
   const initialFetch = 1;
   assert.ok(initialFetch + polls + manualRefreshes < 60, `Expected < 60 total requests, got ${initialFetch + polls + manualRefreshes}`);
+});
+
+test('shouldRetryWakeUp retries GET 502/503 and non-JSON POST 502/503 only (reduces duplicate risk)', () => {
+  assert.equal(shouldRetryWakeUp({ method: 'GET', status: 502, isJson: false }), true);
+  assert.equal(shouldRetryWakeUp({ method: 'GET', status: 503, isJson: true }), true);
+  assert.equal(shouldRetryWakeUp({ method: 'GET', status: 500, isJson: false }), false);
+  assert.equal(shouldRetryWakeUp({ method: 'GET', status: 404, isJson: true }), false);
+
+  // POST: retry only non-JSON 502/503 (proxy wake-up page); reduces—does not eliminate—duplicate risk
+  assert.equal(shouldRetryWakeUp({ method: 'POST', status: 502, isJson: false }), true);
+  assert.equal(shouldRetryWakeUp({ method: 'POST', status: 503, isJson: false }), true);
+  assert.equal(shouldRetryWakeUp({ method: 'POST', status: 502, isJson: true }), false);
+  assert.equal(shouldRetryWakeUp({ method: 'POST', status: 503, isJson: true }), false);
+  assert.equal(shouldRetryWakeUp({ method: 'POST', status: 500, isJson: false }), false);
+});
+
+test('method-report.json 2024 band counts sum to 2,413 and match rates and shares', async () => {
+  const reportUrl = new URL('../src/data/method-report.json', import.meta.url);
+  const report = JSON.parse(await readFile(reportUrl, 'utf8'));
+  const bands = report.bandDistribution2024NoDownloads;
+
+  assert.equal(bands.length, 3);
+  const totalRows = bands.reduce((sum, b) => sum + b.rows, 0);
+  assert.equal(totalRows, 2413);
+  assert.equal(totalRows, report.slices.all_test_2024.rows);
+
+  for (const b of bands) {
+    const expectedRate = Number((b.wentQuiet / b.rows).toFixed(4));
+    const expectedShare = Number(((b.rows / totalRows) * 100).toFixed(2));
+    assert.equal(b.wentQuietRate, expectedRate, `${b.band} rate mismatch`);
+    assert.equal(b.sharePct, expectedShare, `${b.band} sharePct mismatch`);
+  }
+
+  const lr = report.lowerRiskWith2PlusSignals;
+  assert.equal(lr['2022'].rows, 94);
+  assert.equal(lr['2022'].bandTotal, 1724);
+  assert.equal(lr['2024'].rows, 92);
+  assert.equal(lr['2024'].bandTotal, 1719);
 });

@@ -129,6 +129,19 @@ export default function MethodPage() {
             </tbody>
           </table>
         </div>
+        <p className="text-xs text-slate-600">
+          These are observed group rates from the held-out 2024 random unscoped npm sample (n={report.splits.testRows.toLocaleString()},
+          at least {report.dataset.minDownloads90d.toLocaleString()} downloads in the preceding 90 days) — not probabilities for any individual package.
+        </p>
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+          <strong>Lower risk packages with 2+ warning signals:</strong>{' '}
+          2022: <code className="font-mono">{report.lowerRiskWith2PlusSignals['2022'].rows} / {report.lowerRiskWith2PlusSignals['2022'].bandTotal.toLocaleString()}</code>{' '}
+          ({report.lowerRiskWith2PlusSignals['2022'].shareOfBandPct}%, went-quiet rate{' '}
+          <code className="font-mono">{report.lowerRiskWith2PlusSignals['2022'].wentQuietRate}</code>) ·{' '}
+          2024: <code className="font-mono">{report.lowerRiskWith2PlusSignals['2024'].rows} / {report.lowerRiskWith2PlusSignals['2024'].bandTotal.toLocaleString()}</code>{' '}
+          ({report.lowerRiskWith2PlusSignals['2024'].shareOfBandPct}%, went-quiet rate{' '}
+          <code className="font-mono">{report.lowerRiskWith2PlusSignals['2024'].wentQuietRate}</code>).
+        </div>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 space-y-3 text-sm text-slate-700">

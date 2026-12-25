@@ -12,13 +12,19 @@ export default function HomePage() {
   const [text, setText] = useState('');
   const [clientError, setClientError] = useState('');
 
+  const [wakingUp, setWakingUp] = useState(false);
+
   const scanMutation = useMutation({
-    mutationFn: createScan,
+    mutationFn: pkg => createScan(pkg, { onWakingUp: setWakingUp }),
     onSuccess: data => {
+      setWakingUp(false);
       navigate(`/scan/${data.scanId}`);
     },
+    onError: () => {
+      setWakingUp(false);
+    },
   });
-  const isSlow = useSlowLoading(scanMutation.isPending);
+  const isSlow = useSlowLoading(scanMutation.isPending) || (scanMutation.isPending && wakingUp);
 
   function submitParsed(obj) {
     setClientError('');
