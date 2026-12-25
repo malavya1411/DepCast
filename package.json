@@ -4,5 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test shared/features.test.mjs ml/pilot.test.mjs"
+  },
+  "dependencies": {
+    "onnxruntime-node": "^1.31.1"
   }
 }

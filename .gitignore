@@ -15,3 +15,4 @@ ml/m1-unscoped-sample.txt
 ml/investigation-report.json
 ml/__pycache__/
 ml/scoped-test-2024.csv
+ml/onnx-parity-2024.json
