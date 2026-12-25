@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   extractFeatures,
-  computeAbandonedLabel,
+  computeWentQuietLabel,
   getStableReleases,
   assertNoLeakage,
   addMonthsUTC,
@@ -99,7 +99,8 @@ export async function buildDataset({ rawDir, downloadsDir, configPath, out, repo
     perCutoff[c] = {
       rows: 0,
       uniquePackages: new Set(),
-      abandoned: 0,
+      wentQuiet: 0,
+      publisherRows: new Map(),
       exclusions: { below_download_floor: 0, missing_download_entry: 0, no_release_before_cutoff: 0, too_new: 0, already_quiet: 0 },
     };
   }
@@ -140,14 +141,14 @@ export async function buildDataset({ rawDir, downloadsDir, configPath, out, repo
       // Enforce no-leakage invariant on every single generated row.
       assertNoLeakage(doc, T, res.past);
 
-      const abandoned = computeAbandonedLabel(doc, T);
+      const wentQuiet = computeWentQuietLabel(doc, T);
       const row = {
         package: doc.name,
         cutoff,
         ...res.features,
         downloads_90d: dl90d,
         publisher: res.latestPublisher,
-        abandoned,
+        went_quiet: wentQuiet,
       };
       rows.push(row);
 
@@ -163,14 +164,16 @@ export async function buildDataset({ rawDir, downloadsDir, configPath, out, repo
         cutoff,
         downloads_90d: dl90d,
         features: res.features,
-        abandoned,
+        went_quiet: wentQuiet,
         lastReleasesBeforeCutoff: nearPast,
         firstReleasesInNext24m: nearFuture,
       });
 
+      const pubKey = res.latestPublisher ?? '(unknown)';
       stats.rows++;
       stats.uniquePackages.add(doc.name);
-      stats.abandoned += abandoned;
+      stats.wentQuiet += wentQuiet;
+      stats.publisherRows.set(pubKey, (stats.publisherRows.get(pubKey) ?? 0) + 1);
     }
   }
 
@@ -178,7 +181,7 @@ export async function buildDataset({ rawDir, downloadsDir, configPath, out, repo
     'package', 'cutoff',
     'age_days', 'days_since_release', 'releases_12m', 'releases_24m',
     'total_releases', 'median_gap_days', 'publishers_24m', 'dependency_count',
-    'downloads_90d', 'publisher', 'abandoned',
+    'downloads_90d', 'publisher', 'went_quiet',
   ];
   await writeFile(out, [cols.join(','), ...rows.map(r => cols.map(c => csvEscape(r[c])).join(','))].join('\n') + '\n');
 
@@ -220,36 +223,55 @@ export async function buildDataset({ rawDir, downloadsDir, configPath, out, repo
     .slice(0, 20);
 
   const summaryPerCutoff = {};
+  const topPublishersPerCutoff = {};
   for (const c of cutoffs) {
     const s = perCutoff[c];
     summaryPerCutoff[c] = {
       rows: s.rows,
       uniquePackages: s.uniquePackages.size,
-      abandoned: s.abandoned,
-      positiveRate: s.rows ? Number((s.abandoned / s.rows).toFixed(4)) : null,
+      wentQuiet: s.wentQuiet,
+      positiveRate: s.rows ? Number((s.wentQuiet / s.rows).toFixed(4)) : null,
       exclusions: s.exclusions,
     };
+    topPublishersPerCutoff[c] = [...s.publisherRows.entries()]
+      .map(([publisher, rowCount]) => ({
+        publisher,
+        rowCount,
+        shareOfCutoffRowsPct: s.rows ? Number(((rowCount / s.rows) * 100).toFixed(2)) : 0,
+      }))
+      .sort((a, b) => b.rowCount - a.rowCount)
+      .slice(0, 10);
   }
 
+  let existingRunStats = null;
+  if (report && await access(report).then(() => true, () => false)) {
+    try {
+      existingRunStats = JSON.parse(await readFile(report, 'utf8')).runStats ?? null;
+    } catch {}
+  }
+
+  const totalWentQuiet = rows.filter(r => r.went_quiet === 1).length;
   const reportData = {
     generatedAt: new Date().toISOString(),
     config,
     totalRows: rows.length,
     totalUniquePackages: uniqueAll.size,
-    totalAbandoned: rows.filter(r => r.abandoned === 1).length,
-    overallPositiveRate: rows.length ? Number((rows.filter(r => r.abandoned === 1).length / rows.length).toFixed(4)) : null,
+    totalWentQuiet,
+    overallPositiveRate: rows.length ? Number((totalWentQuiet / rows.length).toFixed(4)) : null,
     duplicatePackageCutoffRows: duplicateKeys,
     missingValuesByColumn: missingByCol,
     perCutoff: summaryPerCutoff,
     topPublishersByRowCount: topPublishers,
+    topPublishersPerCutoff,
     random20AuditRows: pickRandomRows(auditSamples, 20, config.seed ?? 42),
+    ...(existingRunStats ? { runStats: existingRunStats } : {}),
   };
 
   if (report) {
     await writeFile(report, JSON.stringify(reportData, null, 2));
   }
 
-  console.log(`${rows.length} rows, ${uniqueAll.size} unique packages, ${reportData.totalAbandoned} abandoned`);
+  console.log(`${rows.length} rows, ${uniqueAll.size} unique packages, ${totalWentQuiet} went quiet`);
   return reportData;
 }
 

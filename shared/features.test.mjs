@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   extractFeatures,
-  computeAbandonedLabel,
+  computeWentQuietLabel,
   assertNoLeakage,
   getStableReleases,
 } from './features.js';
@@ -52,8 +52,8 @@ test('no-leakage: adding releases on or after cutoff never changes features', ()
   assert.deepEqual(after.features, before.features);
   assert.equal(after.lastReleaseDate, before.lastReleaseDate);
   // Label DOES flip from 1 to 0 because of the release on/after cutoff
-  assert.equal(computeAbandonedLabel(baseDoc, cutoffMs), 1);
-  assert.equal(computeAbandonedLabel(mutated, cutoffMs), 0);
+  assert.equal(computeWentQuietLabel(baseDoc, cutoffMs), 1);
+  assert.equal(computeWentQuietLabel(mutated, cutoffMs), 0);
 });
 
 test('assertNoLeakage throws if any release timestamp is on or after cutoff', () => {

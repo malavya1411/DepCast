@@ -81,8 +81,8 @@ export function extractFeatures(doc, cutoffMs) {
 }
 
 // Binary training label using strictly [cutoffMs, cutoffMs + 24 months).
-// Returns 1 if no stable release in the next 24 months, 0 otherwise.
-export function computeAbandonedLabel(doc, cutoffMs) {
+// Returns 1 if no stable release in the next 24 months ("went quiet"), 0 otherwise.
+export function computeWentQuietLabel(doc, cutoffMs) {
   const end = addMonthsUTC(cutoffMs, 24);
   const future = getStableReleases(doc).filter(r => r.t >= cutoffMs && r.t < end);
   return future.length ? 0 : 1;

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T11:03:28.786Z",
+  "generatedAt": "2026-12-25T12:19:45.040Z",
   "config": {
     "runDate": "2026-12-25",
     "nameListPackage": "all-the-package-names",
@@ -29,7 +29,7 @@
   },
   "totalRows": 9803,
   "totalUniquePackages": 5267,
-  "totalAbandoned": 4581,
+  "totalWentQuiet": 4581,
   "overallPositiveRate": 0.4673,
   "duplicatePackageCutoffRows": 0,
   "missingValuesByColumn": {
@@ -45,13 +45,13 @@
     "dependency_count": 0,
     "downloads_90d": 0,
     "publisher": 19,
-    "abandoned": 0
+    "went_quiet": 0
   },
   "perCutoff": {
     "2020-01-01": {
       "rows": 2347,
       "uniquePackages": 2347,
-      "abandoned": 1113,
+      "wentQuiet": 1113,
       "positiveRate": 0.4742,
       "exclusions": {
         "below_download_floor": 4705,
@@ -64,7 +64,7 @@
     "2021-01-01": {
       "rows": 2583,
       "uniquePackages": 2583,
-      "abandoned": 1223,
+      "wentQuiet": 1223,
       "positiveRate": 0.4735,
       "exclusions": {
         "below_download_floor": 3720,
@@ -77,7 +77,7 @@
     "2022-01-01": {
       "rows": 2460,
       "uniquePackages": 2460,
-      "abandoned": 1149,
+      "wentQuiet": 1149,
       "positiveRate": 0.4671,
       "exclusions": {
         "below_download_floor": 3605,
@@ -90,7 +90,7 @@
     "2024-01-01": {
       "rows": 2413,
       "uniquePackages": 2413,
-      "abandoned": 1096,
+      "wentQuiet": 1096,
       "positiveRate": 0.4542,
       "exclusions": {
         "below_download_floor": 2550,
@@ -223,6 +223,216 @@
       "shareOfRowsPct": 0.16
     }
   ],
+  "topPublishersPerCutoff": {
+    "2020-01-01": [
+      {
+        "publisher": "sindresorhus",
+        "rowCount": 29,
+        "shareOfCutoffRowsPct": 1.24
+      },
+      {
+        "publisher": "wooorm",
+        "rowCount": 19,
+        "shareOfCutoffRowsPct": 0.81
+      },
+      {
+        "publisher": "ionicabizau",
+        "rowCount": 15,
+        "shareOfCutoffRowsPct": 0.64
+      },
+      {
+        "publisher": "balena.io",
+        "rowCount": 9,
+        "shareOfCutoffRowsPct": 0.38
+      },
+      {
+        "publisher": "jonschlinkert",
+        "rowCount": 8,
+        "shareOfCutoffRowsPct": 0.34
+      },
+      {
+        "publisher": "shinnn",
+        "rowCount": 7,
+        "shareOfCutoffRowsPct": 0.3
+      },
+      {
+        "publisher": "ljharb",
+        "rowCount": 7,
+        "shareOfCutoffRowsPct": 0.3
+      },
+      {
+        "publisher": "75lb",
+        "rowCount": 7,
+        "shareOfCutoffRowsPct": 0.3
+      },
+      {
+        "publisher": "royston",
+        "rowCount": 6,
+        "shareOfCutoffRowsPct": 0.26
+      },
+      {
+        "publisher": "iameli",
+        "rowCount": 6,
+        "shareOfCutoffRowsPct": 0.26
+      }
+    ],
+    "2021-01-01": [
+      {
+        "publisher": "sindresorhus",
+        "rowCount": 25,
+        "shareOfCutoffRowsPct": 0.97
+      },
+      {
+        "publisher": "wooorm",
+        "rowCount": 23,
+        "shareOfCutoffRowsPct": 0.89
+      },
+      {
+        "publisher": "ionicabizau",
+        "rowCount": 17,
+        "shareOfCutoffRowsPct": 0.66
+      },
+      {
+        "publisher": "balena.io",
+        "rowCount": 9,
+        "shareOfCutoffRowsPct": 0.35
+      },
+      {
+        "publisher": "royston",
+        "rowCount": 8,
+        "shareOfCutoffRowsPct": 0.31
+      },
+      {
+        "publisher": "ljharb",
+        "rowCount": 8,
+        "shareOfCutoffRowsPct": 0.31
+      },
+      {
+        "publisher": "kylemathews",
+        "rowCount": 8,
+        "shareOfCutoffRowsPct": 0.31
+      },
+      {
+        "publisher": "feross",
+        "rowCount": 7,
+        "shareOfCutoffRowsPct": 0.27
+      },
+      {
+        "publisher": "matteo.collina",
+        "rowCount": 6,
+        "shareOfCutoffRowsPct": 0.23
+      },
+      {
+        "publisher": "brentvatne",
+        "rowCount": 6,
+        "shareOfCutoffRowsPct": 0.23
+      }
+    ],
+    "2022-01-01": [
+      {
+        "publisher": "sindresorhus",
+        "rowCount": 28,
+        "shareOfCutoffRowsPct": 1.14
+      },
+      {
+        "publisher": "wooorm",
+        "rowCount": 26,
+        "shareOfCutoffRowsPct": 1.06
+      },
+      {
+        "publisher": "ionicabizau",
+        "rowCount": 16,
+        "shareOfCutoffRowsPct": 0.65
+      },
+      {
+        "publisher": "brentvatne",
+        "rowCount": 13,
+        "shareOfCutoffRowsPct": 0.53
+      },
+      {
+        "publisher": "wandalen",
+        "rowCount": 9,
+        "shareOfCutoffRowsPct": 0.37
+      },
+      {
+        "publisher": "achingbrain",
+        "rowCount": 8,
+        "shareOfCutoffRowsPct": 0.33
+      },
+      {
+        "publisher": "tencentcloudapi",
+        "rowCount": 8,
+        "shareOfCutoffRowsPct": 0.33
+      },
+      {
+        "publisher": "ljharb",
+        "rowCount": 7,
+        "shareOfCutoffRowsPct": 0.28
+      },
+      {
+        "publisher": "balena.io",
+        "rowCount": 7,
+        "shareOfCutoffRowsPct": 0.28
+      },
+      {
+        "publisher": "royston",
+        "rowCount": 7,
+        "shareOfCutoffRowsPct": 0.28
+      }
+    ],
+    "2024-01-01": [
+      {
+        "publisher": "wooorm",
+        "rowCount": 24,
+        "shareOfCutoffRowsPct": 0.99
+      },
+      {
+        "publisher": "sindresorhus",
+        "rowCount": 21,
+        "shareOfCutoffRowsPct": 0.87
+      },
+      {
+        "publisher": "oci-dex-release-bot",
+        "rowCount": 10,
+        "shareOfCutoffRowsPct": 0.41
+      },
+      {
+        "publisher": "tencentcloudapi",
+        "rowCount": 9,
+        "shareOfCutoffRowsPct": 0.37
+      },
+      {
+        "publisher": "royston",
+        "rowCount": 8,
+        "shareOfCutoffRowsPct": 0.33
+      },
+      {
+        "publisher": "(unknown)",
+        "rowCount": 8,
+        "shareOfCutoffRowsPct": 0.33
+      },
+      {
+        "publisher": "erossignon",
+        "rowCount": 8,
+        "shareOfCutoffRowsPct": 0.33
+      },
+      {
+        "publisher": "wandalen",
+        "rowCount": 7,
+        "shareOfCutoffRowsPct": 0.29
+      },
+      {
+        "publisher": "ljharb",
+        "rowCount": 6,
+        "shareOfCutoffRowsPct": 0.25
+      },
+      {
+        "publisher": "nikku",
+        "rowCount": 6,
+        "shareOfCutoffRowsPct": 0.25
+      }
+    ]
+  },
   "random20AuditRows": [
     {
       "package": "plurall-button",
@@ -238,7 +448,7 @@
         "publishers_24m": 1,
         "dependency_count": 4
       },
-      "abandoned": 0,
+      "went_quiet": 0,
       "lastReleasesBeforeCutoff": [
         "1.5.31@2019-02-25",
         "1.5.32@2019-03-07",
@@ -264,7 +474,7 @@
         "publishers_24m": 1,
         "dependency_count": 7
       },
-      "abandoned": 1,
+      "went_quiet": 1,
       "lastReleasesBeforeCutoff": [
         "1.1.0@2023-04-25",
         "1.1.1@2023-04-25",
@@ -286,7 +496,7 @@
         "publishers_24m": 1,
         "dependency_count": 4
       },
-      "abandoned": 0,
+      "went_quiet": 0,
       "lastReleasesBeforeCutoff": [
         "1.14.37@2020-10-14",
         "1.9.10@2020-12-02",
@@ -312,7 +522,7 @@
         "publishers_24m": 1,
         "dependency_count": 1
       },
-      "abandoned": 1,
+      "went_quiet": 1,
       "lastReleasesBeforeCutoff": [
         "1.0.28@2018-08-23",
         "1.0.29@2018-10-11",
@@ -334,7 +544,7 @@
         "publishers_24m": 1,
         "dependency_count": 0
       },
-      "abandoned": 0,
+      "went_quiet": 0,
       "lastReleasesBeforeCutoff": [
         "0.1.0@2019-05-10",
         "0.1.1@2019-05-10"
@@ -358,7 +568,7 @@
         "publishers_24m": 1,
         "dependency_count": 1
       },
-      "abandoned": 1,
+      "went_quiet": 1,
       "lastReleasesBeforeCutoff": [
         "0.7.1@2019-04-04",
         "0.7.2@2019-04-04",
@@ -380,7 +590,7 @@
         "publishers_24m": 3,
         "dependency_count": 13
       },
-      "abandoned": 0,
+      "went_quiet": 0,
       "lastReleasesBeforeCutoff": [
         "1.19.4@2023-11-27",
         "1.19.5@2023-12-12",
@@ -406,7 +616,7 @@
         "publishers_24m": 1,
         "dependency_count": 6
       },
-      "abandoned": 0,
+      "went_quiet": 0,
       "lastReleasesBeforeCutoff": [
         "1.19.0@2019-07-26",
         "1.20.0@2019-08-03",
@@ -432,7 +642,7 @@
         "publishers_24m": 1,
         "dependency_count": 4
       },
-      "abandoned": 0,
+      "went_quiet": 0,
       "lastReleasesBeforeCutoff": [
         "0.3.0@2021-06-14",
         "0.3.1@2021-12-16",
@@ -456,7 +666,7 @@
         "publishers_24m": 2,
         "dependency_count": 1
       },
-      "abandoned": 0,
+      "went_quiet": 0,
       "lastReleasesBeforeCutoff": [
         "1.0.0@2019-05-17",
         "2.0.0@2019-07-19",
@@ -482,7 +692,7 @@
         "publishers_24m": 1,
         "dependency_count": 0
       },
-      "abandoned": 1,
+      "went_quiet": 1,
       "lastReleasesBeforeCutoff": [
         "2.0.0@2017-07-30",
         "2.1.0@2017-11-10",
@@ -504,7 +714,7 @@
         "publishers_24m": 1,
         "dependency_count": 0
       },
-      "abandoned": 0,
+      "went_quiet": 0,
       "lastReleasesBeforeCutoff": [
         "2.2.2@2019-08-12",
         "2.2.3@2019-08-12",
@@ -529,7 +739,7 @@
         "publishers_24m": 1,
         "dependency_count": 0
       },
-      "abandoned": 0,
+      "went_quiet": 0,
       "lastReleasesBeforeCutoff": [
         "2.0.1@2019-01-20",
         "2.0.2@2019-04-04",
@@ -553,7 +763,7 @@
         "publishers_24m": 1,
         "dependency_count": 1
       },
-      "abandoned": 0,
+      "went_quiet": 0,
       "lastReleasesBeforeCutoff": [
         "2.0.1@2019-11-08",
         "2.1.0@2020-12-14",
@@ -578,7 +788,7 @@
         "publishers_24m": 1,
         "dependency_count": 5
       },
-      "abandoned": 0,
+      "went_quiet": 0,
       "lastReleasesBeforeCutoff": [
         "2.0.0@2020-12-27",
         "2.0.4@2020-12-29",
@@ -604,7 +814,7 @@
         "publishers_24m": 2,
         "dependency_count": 0
       },
-      "abandoned": 0,
+      "went_quiet": 0,
       "lastReleasesBeforeCutoff": [
         "0.2.26@2021-01-29",
         "1.0.1@2021-02-01",
@@ -628,7 +838,7 @@
         "publishers_24m": 1,
         "dependency_count": 0
       },
-      "abandoned": 0,
+      "went_quiet": 0,
       "lastReleasesBeforeCutoff": [
         "0.5.0@2019-01-26",
         "0.5.1@2019-05-01",
@@ -652,7 +862,7 @@
         "publishers_24m": 2,
         "dependency_count": 6
       },
-      "abandoned": 0,
+      "went_quiet": 0,
       "lastReleasesBeforeCutoff": [
         "7.1.1@2019-06-14",
         "7.2.1@2020-02-16",
@@ -678,7 +888,7 @@
         "publishers_24m": 1,
         "dependency_count": 4
       },
-      "abandoned": 0,
+      "went_quiet": 0,
       "lastReleasesBeforeCutoff": [
         "4.0.5@2019-07-19",
         "4.0.6@2019-07-24",
@@ -702,7 +912,7 @@
         "publishers_24m": 1,
         "dependency_count": 0
       },
-      "abandoned": 1,
+      "went_quiet": 1,
       "lastReleasesBeforeCutoff": [
         "0.3.0@2021-06-29",
         "0.4.0@2021-06-30",

@@ -1,0 +1,8 @@
+{
+  "name": "depcast",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test shared/features.test.mjs ml/pilot.test.mjs"
+  }
+}
