@@ -1,0 +1,389 @@
+{
+  "locked_at": "2026-12-25T12:24:28.700954+00:00",
+  "train_cutoffs": [
+    "2020-01-01",
+    "2021-01-01"
+  ],
+  "valid_cutoff": "2022-01-01",
+  "test_cutoff": "2024-01-01",
+  "train_rows": 4930,
+  "valid_rows": 2460,
+  "primary_model": "model_with_downloads",
+  "baselines_valid_2022": {
+    "rule_quiet_12m": {
+      "rows": 2460,
+      "base_rate": 0.4671,
+      "pr_auc": 0.6411,
+      "precision_at_10": 0.7864
+    },
+    "rule_days_since_release": {
+      "rows": 2460,
+      "base_rate": 0.4671,
+      "pr_auc": 0.7618,
+      "precision_at_10": 0.8476
+    },
+    "rule_days_since_release_thresholds_2022": {
+      "high_min": 607.0,
+      "medium_min": 393.0
+    }
+  },
+  "models": {
+    "model_no_downloads": {
+      "name": "model_no_downloads",
+      "features": [
+        "age_days",
+        "days_since_release",
+        "releases_12m",
+        "releases_24m",
+        "total_releases",
+        "median_gap_days",
+        "publishers_24m",
+        "dependency_count"
+      ],
+      "model_file": "model_no_downloads.txt",
+      "best_params": {
+        "num_leaves": 7,
+        "min_child_samples": 50,
+        "learning_rate": 0.02,
+        "n_estimators": 1500,
+        "random_state": 42
+      },
+      "best_iteration": 292,
+      "valid_2022": {
+        "rows": 2460,
+        "base_rate": 0.4671,
+        "pr_auc": 0.7877,
+        "precision_at_10": 0.8618
+      },
+      "risk_thresholds_2022": {
+        "high_min": 0.825608,
+        "medium_min": 0.688842
+      },
+      "grid_results": [
+        {
+          "params": {
+            "num_leaves": 7,
+            "min_child_samples": 20,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 133,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.786,
+            "precision_at_10": 0.8571
+          }
+        },
+        {
+          "params": {
+            "num_leaves": 7,
+            "min_child_samples": 50,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 292,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.7877,
+            "precision_at_10": 0.8618
+          }
+        },
+        {
+          "params": {
+            "num_leaves": 7,
+            "min_child_samples": 100,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 127,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.7853,
+            "precision_at_10": 0.8537
+          }
+        },
+        {
+          "params": {
+            "num_leaves": 15,
+            "min_child_samples": 20,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 140,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.7836,
+            "precision_at_10": 0.8455
+          }
+        },
+        {
+          "params": {
+            "num_leaves": 15,
+            "min_child_samples": 50,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 133,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.7822,
+            "precision_at_10": 0.861
+          }
+        },
+        {
+          "params": {
+            "num_leaves": 15,
+            "min_child_samples": 100,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 185,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.785,
+            "precision_at_10": 0.8496
+          }
+        },
+        {
+          "params": {
+            "num_leaves": 31,
+            "min_child_samples": 20,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 61,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.7808,
+            "precision_at_10": 0.8496
+          }
+        },
+        {
+          "params": {
+            "num_leaves": 31,
+            "min_child_samples": 50,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 75,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.7829,
+            "precision_at_10": 0.8699
+          }
+        },
+        {
+          "params": {
+            "num_leaves": 31,
+            "min_child_samples": 100,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 31,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.785,
+            "precision_at_10": 0.8564
+          }
+        }
+      ]
+    },
+    "model_with_downloads": {
+      "name": "model_with_downloads",
+      "features": [
+        "age_days",
+        "days_since_release",
+        "releases_12m",
+        "releases_24m",
+        "total_releases",
+        "median_gap_days",
+        "publishers_24m",
+        "dependency_count",
+        "downloads_90d"
+      ],
+      "model_file": "model_with_downloads.txt",
+      "best_params": {
+        "num_leaves": 7,
+        "min_child_samples": 20,
+        "learning_rate": 0.02,
+        "n_estimators": 1500,
+        "random_state": 42
+      },
+      "best_iteration": 299,
+      "valid_2022": {
+        "rows": 2460,
+        "base_rate": 0.4671,
+        "pr_auc": 0.7941,
+        "precision_at_10": 0.878
+      },
+      "risk_thresholds_2022": {
+        "high_min": 0.823051,
+        "medium_min": 0.689384
+      },
+      "grid_results": [
+        {
+          "params": {
+            "num_leaves": 7,
+            "min_child_samples": 20,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 299,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.7941,
+            "precision_at_10": 0.878
+          }
+        },
+        {
+          "params": {
+            "num_leaves": 7,
+            "min_child_samples": 50,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 391,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.7925,
+            "precision_at_10": 0.874
+          }
+        },
+        {
+          "params": {
+            "num_leaves": 7,
+            "min_child_samples": 100,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 373,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.7911,
+            "precision_at_10": 0.8821
+          }
+        },
+        {
+          "params": {
+            "num_leaves": 15,
+            "min_child_samples": 20,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 263,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.7939,
+            "precision_at_10": 0.8699
+          }
+        },
+        {
+          "params": {
+            "num_leaves": 15,
+            "min_child_samples": 50,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 267,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.7902,
+            "precision_at_10": 0.874
+          }
+        },
+        {
+          "params": {
+            "num_leaves": 15,
+            "min_child_samples": 100,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 259,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.7894,
+            "precision_at_10": 0.878
+          }
+        },
+        {
+          "params": {
+            "num_leaves": 31,
+            "min_child_samples": 20,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 91,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.786,
+            "precision_at_10": 0.8618
+          }
+        },
+        {
+          "params": {
+            "num_leaves": 31,
+            "min_child_samples": 50,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 96,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.784,
+            "precision_at_10": 0.8618
+          }
+        },
+        {
+          "params": {
+            "num_leaves": 31,
+            "min_child_samples": 100,
+            "learning_rate": 0.02,
+            "n_estimators": 1500,
+            "random_state": 42
+          },
+          "best_iteration": 108,
+          "valid_2022": {
+            "rows": 2460,
+            "base_rate": 0.4671,
+            "pr_auc": 0.784,
+            "precision_at_10": 0.8455
+          }
+        }
+      ]
+    }
+  }
+}
