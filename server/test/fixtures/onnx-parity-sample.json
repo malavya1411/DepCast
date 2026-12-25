@@ -1,0 +1,380 @@
+{
+  "features": [
+    "age_days",
+    "days_since_release",
+    "releases_12m",
+    "releases_24m",
+    "total_releases",
+    "median_gap_days",
+    "publishers_24m",
+    "dependency_count"
+  ],
+  "risk_thresholds_2022": {
+    "high_min": 0.825608,
+    "medium_min": 0.688842
+  },
+  "rows_2024": [
+    {
+      "package": "0g",
+      "x": [
+        2148,
+        575,
+        0,
+        3,
+        9,
+        10,
+        1,
+        1
+      ],
+      "python_prob": 0.7848776266042379,
+      "python_band": "medium"
+    },
+    {
+      "package": "bg2e-js",
+      "x": [
+        1917,
+        656,
+        0,
+        3,
+        44,
+        4,
+        1,
+        0
+      ],
+      "python_prob": 0.7730021953724008,
+      "python_band": "medium"
+    },
+    {
+      "package": "comrade-webflow-menu",
+      "x": [
+        856,
+        595,
+        0,
+        2,
+        34,
+        0,
+        1,
+        0
+      ],
+      "python_prob": 0.8296526937388988,
+      "python_band": "high"
+    },
+    {
+      "package": "dset",
+      "x": [
+        2139,
+        67,
+        1,
+        2,
+        11,
+        189,
+        1,
+        0
+      ],
+      "python_prob": 0.5681703809883724,
+      "python_band": "low"
+    },
+    {
+      "package": "express-request-mock",
+      "x": [
+        2454,
+        74,
+        1,
+        1,
+        9,
+        191,
+        1,
+        1
+      ],
+      "python_prob": 0.5142581416007467,
+      "python_band": "low"
+    },
+    {
+      "package": "graphql-express",
+      "x": [
+        2195,
+        79,
+        1,
+        5,
+        14,
+        56,
+        1,
+        1
+      ],
+      "python_prob": 0.4615771287057766,
+      "python_band": "low"
+    },
+    {
+      "package": "jjo",
+      "x": [
+        1555,
+        29,
+        2,
+        2,
+        9,
+        1,
+        1,
+        1
+      ],
+      "python_prob": 0.4979635215364307,
+      "python_band": "low"
+    },
+    {
+      "package": "mdplantlib",
+      "x": [
+        426,
+        25,
+        44,
+        60,
+        60,
+        3,
+        1,
+        3
+      ],
+      "python_prob": 0.0507960933577243,
+      "python_band": "low"
+    },
+    {
+      "package": "ninja-binaries",
+      "x": [
+        2518,
+        479,
+        0,
+        1,
+        7,
+        368,
+        1,
+        0
+      ],
+      "python_prob": 0.7249927012744024,
+      "python_band": "medium"
+    },
+    {
+      "package": "pgtui",
+      "x": [
+        862,
+        20,
+        5,
+        20,
+        30,
+        1,
+        1,
+        12
+      ],
+      "python_prob": 0.19280318663651344,
+      "python_band": "low"
+    },
+    {
+      "package": "react-github-calendar",
+      "x": [
+        1653,
+        15,
+        9,
+        18,
+        49,
+        2,
+        1,
+        1
+      ],
+      "python_prob": 0.1241343339367054,
+      "python_band": "low"
+    },
+    {
+      "package": "remark-copywriting-correct",
+      "x": [
+        1812,
+        540,
+        0,
+        1,
+        7,
+        0,
+        1,
+        4
+      ],
+      "python_prob": 0.8495742704266627,
+      "python_band": "high"
+    },
+    {
+      "package": "smartech-push-react-native",
+      "x": [
+        492,
+        4,
+        6,
+        8,
+        8,
+        34,
+        1,
+        0
+      ],
+      "python_prob": 0.08968806960070606,
+      "python_band": "low"
+    },
+    {
+      "package": "three-freeform-controls",
+      "x": [
+        1578,
+        306,
+        1,
+        1,
+        36,
+        0,
+        1,
+        1
+      ],
+      "python_prob": 0.7004192002760856,
+      "python_band": "medium"
+    },
+    {
+      "package": "vite-plugin-generate-html",
+      "x": [
+        403,
+        32,
+        1,
+        9,
+        9,
+        0,
+        1,
+        0
+      ],
+      "python_prob": 0.513343393284123,
+      "python_band": "low"
+    }
+  ],
+  "rows_nan": [
+    {
+      "case": "all_nan",
+      "x": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "python_prob": 0.6893809229275121,
+      "python_band": "medium"
+    },
+    {
+      "case": "nan_age_days",
+      "x": [
+        null,
+        575,
+        0,
+        3,
+        9,
+        10,
+        1,
+        1
+      ],
+      "python_prob": 0.806048078296856,
+      "python_band": "medium"
+    },
+    {
+      "case": "nan_days_since_release",
+      "x": [
+        2148,
+        null,
+        0,
+        3,
+        9,
+        10,
+        1,
+        1
+      ],
+      "python_prob": 0.3092135739656822,
+      "python_band": "low"
+    },
+    {
+      "case": "nan_releases_12m",
+      "x": [
+        2148,
+        575,
+        null,
+        3,
+        9,
+        10,
+        1,
+        1
+      ],
+      "python_prob": 0.7848776266042379,
+      "python_band": "medium"
+    },
+    {
+      "case": "nan_releases_24m",
+      "x": [
+        2148,
+        575,
+        0,
+        null,
+        9,
+        10,
+        1,
+        1
+      ],
+      "python_prob": 0.7942476357236684,
+      "python_band": "medium"
+    },
+    {
+      "case": "nan_total_releases",
+      "x": [
+        2148,
+        575,
+        0,
+        3,
+        null,
+        10,
+        1,
+        1
+      ],
+      "python_prob": 0.8095834321574983,
+      "python_band": "medium"
+    },
+    {
+      "case": "nan_median_gap_days",
+      "x": [
+        2148,
+        575,
+        0,
+        3,
+        9,
+        null,
+        1,
+        1
+      ],
+      "python_prob": 0.832704834737815,
+      "python_band": "high"
+    },
+    {
+      "case": "nan_publishers_24m",
+      "x": [
+        2148,
+        575,
+        0,
+        3,
+        9,
+        10,
+        null,
+        1
+      ],
+      "python_prob": 0.7848776266042379,
+      "python_band": "medium"
+    },
+    {
+      "case": "nan_dependency_count",
+      "x": [
+        2148,
+        575,
+        0,
+        3,
+        9,
+        10,
+        1,
+        null
+      ],
+      "python_prob": 0.7858619060766676,
+      "python_band": "medium"
+    }
+  ]
+}

@@ -1,0 +1,228 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { createApp } from '../src/app.js';
+import { createMemoryStore } from '../src/db/store.js';
+import { createScorer } from '../src/model/scorer.js';
+import { parsePackageJson } from '../src/services/parsePackageJson.js';
+import { fetchFullPackument } from '../src/services/registry.js';
+import { computeWarningSignals } from '../src/model/warningSignals.js';
+import { CONFIG } from '../src/config.js';
+
+function startTestServer(app) {
+  return new Promise(resolve => {
+    const server = http.createServer(app);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      resolve({ server, baseUrl: `http://127.0.0.1:${port}` });
+    });
+  });
+}
+
+const NOW_ISO = '2026-12-25T00:00:00.000Z';
+const NOW_MS = Date.parse(NOW_ISO);
+
+const MOCK_DOCS = {
+  'active-pkg': {
+    name: 'active-pkg',
+    description: 'An active package',
+    'dist-tags': { latest: '2.0.0' },
+    time: {
+      '1.0.0': '2023-01-01T00:00:00.000Z',
+      '1.5.0': '2025-06-01T00:00:00.000Z',
+      '2.0.0': '2026-11-15T00:00:00.000Z',
+    },
+    versions: {
+      '1.0.0': { _npmUser: { name: 'alice' }, dependencies: {} },
+      '1.5.0': { _npmUser: { name: 'bob' }, dependencies: {} },
+      '2.0.0': { _npmUser: { name: 'alice' }, dependencies: { ms: '2.1.3' } },
+    },
+  },
+  '@scope/pkg': {
+    name: '@scope/pkg',
+    description: 'A scoped package',
+    'dist-tags': { latest: '1.1.0' },
+    time: {
+      '1.0.0': '2024-01-01T00:00:00.000Z',
+      '1.1.0': '2026-08-01T00:00:00.000Z',
+    },
+    versions: {
+      '1.0.0': { _npmUser: { name: 'alice' }, dependencies: {} },
+      '1.1.0': { _npmUser: { name: 'alice' }, dependencies: {} },
+    },
+  },
+  'too-new-pkg': {
+    name: 'too-new-pkg',
+    'dist-tags': { latest: '0.2.0' },
+    time: { '0.1.0': '2026-09-01T00:00:00.000Z', '0.2.0': '2026-10-01T00:00:00.000Z' },
+    versions: { '0.1.0': {}, '0.2.0': {} },
+  },
+  'quiet-pkg': {
+    name: 'quiet-pkg',
+    'dist-tags': { latest: '1.0.0' },
+    time: { '0.5.0': '2020-01-01T00:00:00.000Z', '1.0.0': '2022-01-01T00:00:00.000Z' },
+    versions: { '0.5.0': {}, '1.0.0': { deprecated: 'use something else' } },
+  },
+  'prerelease-only-pkg': {
+    name: 'prerelease-only-pkg',
+    'dist-tags': { latest: '0.1.0-alpha.1' },
+    time: { '0.1.0-alpha.1': '2025-01-01T00:00:00.000Z' },
+    versions: { '0.1.0-alpha.1': {} },
+  },
+};
+
+test('parsePackageJson discards non-dependency fields, skips non-registry specs, enforces cap', () => {
+  const parsed = parsePackageJson({
+    name: 'secret-app',
+    scripts: { postinstall: 'echo nope' },
+    dependencies: {
+      lodash: '^4.17.21',
+      localpkg: 'file:../local',
+      gitpkg: 'git+https://github.com/org/repo.git',
+      ghshort: 'org/repo#main',
+    },
+    devDependencies: {
+      lodash: '^4.17.20', // duplicate — runtime must win
+      '@babel/core': '^7.24.0',
+    },
+  });
+  assert.equal(parsed.toFetch.length, 2);
+  assert.equal(parsed.toFetch[0].name, 'lodash');
+  assert.equal(parsed.toFetch[0].type, 'runtime');
+  assert.equal(parsed.toFetch[1].name, '@babel/core');
+  assert.equal(parsed.skipped.length, 3);
+
+  const tooMany = {};
+  for (let i = 0; i < CONFIG.maxDepsPerScan + 1; i++) tooMany[`pkg-${i}`] = '1.0.0';
+  assert.throws(() => parsePackageJson({ dependencies: tooMany }), /Too many direct dependencies/);
+  assert.throws(() => parsePackageJson('{not valid json'), /Invalid JSON/);
+});
+
+test('fetchFullPackument retries transient 429 and detects unpublished stubs', async () => {
+  let calls = 0;
+  const res = await fetchFullPackument('retry-pkg', {
+    baseDelayMs: 1,
+    fetchImpl: async () => {
+      calls++;
+      if (calls === 1) return { ok: false, status: 429, headers: new Headers() };
+      return { ok: true, status: 200, headers: new Headers(), json: async () => ({ name: 'retry-pkg', versions: { '1.0.0': {} } }) };
+    },
+  });
+  assert.equal(res.ok, true);
+  assert.equal(calls, 2);
+
+  const stub = await fetchFullPackument('gone-pkg', {
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      json: async () => ({ name: 'gone-pkg', time: { unpublished: { time: '2025-01-01' } }, versions: {} }),
+    }),
+  });
+  assert.equal(stub.ok, false);
+  assert.equal(stub.reason, 'unpublished');
+});
+
+test('computeWarningSignals returns up to 3 validated signals', () => {
+  const sigs = computeWarningSignals({
+    days_since_release: 420,
+    releases_12m: 0,
+    releases_24m: 1,
+    total_releases: 3,
+    publishers_24m: 1,
+  });
+  assert.equal(sigs.length, 3);
+  assert.match(sigs[0], /No stable release for 14 months/);
+});
+
+test('Express API end-to-end: statuses, scoped caveat, lower risk label, caching, expiry deletion', async () => {
+  let currentNow = NOW_MS;
+  let fetchCount = 0;
+  const store = createMemoryStore();
+  const scorer = await createScorer({ mode: 'onnx' });
+
+  const mockFetch = async name => {
+    fetchCount++;
+    if (MOCK_DOCS[name]) return { ok: true, doc: MOCK_DOCS[name] };
+    return { ok: false, reason: 'not_found', status: 404 };
+  };
+
+  const app = createApp({ scorer, store, fetchPackumentImpl: mockFetch, nowFn: () => currentNow });
+  const { server, baseUrl } = await startTestServer(app);
+
+  try {
+    // 1. Oversized upload (>200 KB) rejected with 413
+    const huge = JSON.stringify({ dependencies: { a: 'x'.repeat(210 * 1024) } });
+    const hugeRes = await fetch(`${baseUrl}/api/scan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: huge,
+    });
+    assert.equal(hugeRes.status, 413);
+
+    // 2. Scan with mixed dependency types
+    const scanRes = await fetch(`${baseUrl}/api/scan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        dependencies: {
+          'active-pkg': '^2.0.0',
+          '@scope/pkg': '^1.1.0',
+          'missing-pkg': '^1.0.0',
+          'local-pkg': 'file:../local',
+          'too-new-pkg': '^0.2.0',
+          'quiet-pkg': '^1.0.0',
+          'prerelease-only-pkg': '^0.1.0-alpha.1',
+        },
+      }),
+    });
+    assert.equal(scanRes.status, 201);
+    const { scanId } = await scanRes.json();
+    assert.equal(fetchCount, 6);
+
+    const getRes = await fetch(`${baseUrl}/api/scan/${scanId}`);
+    assert.equal(getRes.status, 200);
+    const body = await getRes.json();
+    assert.equal(body.meta.downloadFloorChecked, false);
+
+    const byName = Object.fromEntries(body.results.map(r => [r.name, r]));
+    assert.equal(byName['active-pkg'].status, 'low');
+    assert.equal(byName['active-pkg'].riskLabel, 'Lower risk');
+    assert.equal(byName['@scope/pkg'].scopedLessTested, true);
+    assert.equal(byName['too-new-pkg'].status, 'too_new');
+    assert.equal(byName['quiet-pkg'].status, 'already_quiet');
+    assert.equal(byName['quiet-pkg'].deprecated, true);
+    assert.equal(byName['prerelease-only-pkg'].status, 'no_release_before_cutoff');
+    assert.equal(byName['prerelease-only-pkg'].riskLabel, 'No stable release yet');
+    assert.equal(byName['missing-pkg'].status, 'unavailable');
+    assert.equal(byName['local-pkg'].status, 'skipped');
+
+    // 3. Second scan hits 24h package cache (no extra registry fetches for cached ok docs)
+    const beforeSecond = fetchCount;
+    await fetch(`${baseUrl}/api/scan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dependencies: { 'active-pkg': '^2.0.0', '@scope/pkg': '^1.1.0' } }),
+    });
+    assert.equal(fetchCount, beforeSecond);
+
+    // 4. URL-encoded scoped package detail route (no downloads chart)
+    const pkgRes = await fetch(`${baseUrl}/api/package/${encodeURIComponent('@scope/pkg')}`);
+    assert.equal(pkgRes.status, 200);
+    const pkgBody = await pkgRes.json();
+    assert.equal(pkgBody.name, '@scope/pkg');
+    assert.equal(pkgBody.downloadsChartIncluded, false);
+    assert.equal(pkgBody.scopedLessTested, true);
+    assert.equal(pkgBody.releasesPerQuarter.length, 12);
+
+    // 5. Expired scan is refused (410) AND deleted from store
+    currentNow = NOW_MS + CONFIG.scanTtlMs + 1000;
+    const expRes = await fetch(`${baseUrl}/api/scan/${scanId}`);
+    assert.equal(expRes.status, 410);
+    assert.equal(store._hasScanRaw(scanId), false);
+    const afterExpRes = await fetch(`${baseUrl}/api/scan/${scanId}`);
+    assert.equal(afterExpRes.status, 404);
+  } finally {
+    server.close();
+  }
+});

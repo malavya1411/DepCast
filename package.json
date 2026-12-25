@@ -3,9 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test shared/features.test.mjs ml/pilot.test.mjs"
+    "test": "node --test shared/features.test.mjs ml/pilot.test.mjs server/test/*.test.js",
+    "start": "node server/src/index.js"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
     "onnxruntime-node": "^1.31.1"
   }
 }
