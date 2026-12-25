@@ -28,6 +28,8 @@ export function createApp({
   fetchPackumentImpl = fetchFullPackument,
   nowFn = () => Date.now(),
   rateLimitMax = CONFIG.rateLimitMaxScans,
+  packageRateLimitMax = CONFIG.rateLimitMaxPackage,
+  scanReadRateLimitMax = CONFIG.rateLimitMaxScanReads,
   trustProxy = parseTrustProxy(process.env.TRUST_PROXY),
   corsOrigins = parseAllowedOrigins(process.env.CORS_ORIGIN),
 } = {}) {
@@ -67,6 +69,22 @@ export function createApp({
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: 'Too many scan requests. Please try again later.' },
+  });
+
+  const scanReadLimiter = rateLimit({
+    windowMs: CONFIG.rateLimitWindowMs,
+    limit: scanReadRateLimitMax,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many scan result requests. Please try again later.' },
+  });
+
+  const packageLimiter = rateLimit({
+    windowMs: CONFIG.rateLimitWindowMs,
+    limit: packageRateLimitMax,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many package detail requests. Please try again later.' },
   });
 
   app.get('/api/health', (_req, res) => {
@@ -154,7 +172,7 @@ export function createApp({
     }
   });
 
-  app.get('/api/scan/:id', async (req, res, next) => {
+  app.get('/api/scan/:id', scanReadLimiter, async (req, res, next) => {
     try {
       const { state, scan } = await store.getScan(req.params.id, nowFn());
       if (state === 'expired') {
@@ -179,7 +197,7 @@ export function createApp({
   });
 
   // Supports URL-encoded scoped package names (e.g. /api/package/@babel%2Fcore).
-  app.get('/api/package/:name', async (req, res, next) => {
+  app.get('/api/package/:name', packageLimiter, async (req, res, next) => {
     try {
       const name = decodeURIComponent(req.params.name);
       const nowMs = nowFn();

@@ -305,3 +305,42 @@ test('parseTrustProxy, CORS exact-match origins, and per-IP rate limiting behind
     server.close();
   }
 });
+
+test('GET /api/package/:name and GET /api/scan/:id are rate-limited; /api/health stays usable', async () => {
+  const store = createMemoryStore();
+  const scorer = await createScorer({ mode: 'onnx' });
+  const app = createApp({
+    scorer,
+    store,
+    rateLimitMax: 5,
+    packageRateLimitMax: 1,
+    scanReadRateLimitMax: 1,
+    trustProxy: 1,
+    fetchPackumentImpl: async name => ({ ok: true, doc: MOCK_DOCS[name] }),
+  });
+  const { server, baseUrl } = await startTestServer(app);
+
+  try {
+    const pkg1 = await fetch(`${baseUrl}/api/package/active-pkg`, { headers: { 'X-Forwarded-For': '203.0.113.50' } });
+    assert.equal(pkg1.status, 200);
+    const pkg2 = await fetch(`${baseUrl}/api/package/active-pkg`, { headers: { 'X-Forwarded-For': '203.0.113.50' } });
+    assert.equal(pkg2.status, 429);
+
+    // Different IP gets its own package rate-limit bucket
+    const pkgOther = await fetch(`${baseUrl}/api/package/active-pkg`, { headers: { 'X-Forwarded-For': '198.51.100.60' } });
+    assert.equal(pkgOther.status, 200);
+
+    const read1 = await fetch(`${baseUrl}/api/scan/missing-id`, { headers: { 'X-Forwarded-For': '203.0.113.50' } });
+    assert.equal(read1.status, 404);
+    const read2 = await fetch(`${baseUrl}/api/scan/missing-id`, { headers: { 'X-Forwarded-For': '203.0.113.50' } });
+    assert.equal(read2.status, 429);
+
+    // Health endpoint stays usable even after client hits all API rate limits
+    for (let i = 0; i < 3; i++) {
+      const h = await fetch(`${baseUrl}/api/health`, { headers: { 'X-Forwarded-For': '203.0.113.50' } });
+      assert.equal(h.status, 200);
+    }
+  } finally {
+    server.close();
+  }
+});

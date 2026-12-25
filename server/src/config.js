@@ -7,6 +7,8 @@ export const CONFIG = {
   scanTtlMs: 30 * 24 * 60 * 60 * 1000,         // 30 days
   rateLimitWindowMs: 15 * 60 * 1000,           // 15 minutes
   rateLimitMaxScans: 20,                       // 20 scans per IP per window
+  rateLimitMaxPackage: 30,                     // 30 package detail fetches per IP per window
+  rateLimitMaxScanReads: 60,                   // 60 scan reads/deletes per IP per window
   downloadFloorChecked: false,                 // Training >=1,000 dl floor is NOT checked live
   maxWarningSignals: 3,
 };
