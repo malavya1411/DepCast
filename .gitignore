@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.DS_Store
+
+ml/raw/
+ml/.cache/
+ml/dataset.csv
+ml/model.txt
+ml/model.onnx
+ml/pilot-packages.txt
+ml/pilot-report.json
+ml/m1-unscoped-sample.txt
+ml/investigation-report.json

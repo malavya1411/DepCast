@@ -1,0 +1,27 @@
+{
+  "runDate": "2026-12-25",
+  "nameListPackage": "all-the-package-names",
+  "nameListVersion": "2.0.2665",
+  "seed": 42,
+  "scope": "unscoped_only",
+  "sampleSize": 145000,
+  "targetUniqueEligiblePackages": 5000,
+  "minDownloads90d": 1000,
+  "cutoffs": [
+    "2020-01-01",
+    "2021-01-01",
+    "2022-01-01",
+    "2024-01-01"
+  ],
+  "stableReleaseRule": "semver X.Y.Z(+build) with no prerelease tag; timestamp from time[version], never time.modified",
+  "downloadsConcurrency": 1,
+  "downloadsDelayMs": 450,
+  "packumentsConcurrency": 4,
+  "packumentsDelayMs": 80,
+  "knownLimitations": [
+    "Scoped packages (@scope/pkg) excluded from training because api.npmjs.org rejects them in bulk lookups; evaluated separately in M2.",
+    "System-wide 1-day outage on 2023-11-03 returned 0 downloads for all packages in the 2024-01-01 window (~1.1% of 90-day window).",
+    "Rare package-specific zero-download histories exist on api.npmjs.org (e.g. express returned 0 for 2019-10-03:2019-12-31 and 2020-10-03:2020-12-31); no packages are manually patched or whitelisted.",
+    "Unpublished stubs and deleted packages cannot be recovered from the live registry."
+  ]
+}
