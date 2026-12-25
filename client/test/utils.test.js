@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sanitizeCsvCell, buildScanCsv } from '../src/utils/exportCsv.js';
-import { filterResults, summarizeResults, sortScanResults, packageDetailPath } from '../src/utils/results.js';
+import { filterResults, summarizeResults, sortScanResults, nextScanPollInterval, packageDetailPath } from '../src/utils/results.js';
 import { resolveApiUrl } from '../src/api/url.js';
 
 test('sanitizeCsvCell neutralizes CSV formula injection prefixes and escapes quotes', () => {
@@ -90,4 +90,22 @@ test('resolveApiUrl supports local Vite proxy and production VITE_API_BASE_URL',
   assert.equal(resolveApiUrl('/api/scan', 'https://depcast-api.onrender.com'), 'https://depcast-api.onrender.com/api/scan');
   assert.equal(resolveApiUrl('/api/scan', 'https://depcast-api.onrender.com/'), 'https://depcast-api.onrender.com/api/scan');
   assert.equal(resolveApiUrl('api/health', 'https://depcast-api.onrender.com///'), 'https://depcast-api.onrender.com/api/health');
+});
+
+test('nextScanPollInterval backs off so a 10-minute slow scan + 5 refreshes stays under 60 requests', () => {
+  assert.equal(nextScanPollInterval('complete', 0), false);
+  assert.equal(nextScanPollInterval(undefined, 0), false);
+
+  let elapsedMs = 0;
+  let polls = 0;
+  const maxDurationMs = 10 * 60 * 1000;
+  while (elapsedMs < maxDurationMs) {
+    const wait = nextScanPollInterval('running', polls);
+    assert.ok(typeof wait === 'number' && wait > 0);
+    elapsedMs += wait;
+    polls += 1;
+  }
+  const manualRefreshes = 5;
+  const initialFetch = 1;
+  assert.ok(initialFetch + polls + manualRefreshes < 60, `Expected < 60 total requests, got ${initialFetch + polls + manualRefreshes}`);
 });

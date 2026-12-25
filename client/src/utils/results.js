@@ -79,3 +79,13 @@ export function filterResults(results = [], { status = 'all', type = 'all', quer
 export function packageDetailPath(name) {
   return `/package/${encodeURIComponent(name)}`;
 }
+
+// Progressive polling backoff so even a slow 200-dep scan + refreshes stays
+// well under the 60 requests / 15 min / IP limit on GET /api/scan/:id.
+export function nextScanPollInterval(state, pollCount = 0) {
+  if (state !== 'running') return false;
+  if (pollCount < 10) return 3000;
+  if (pollCount < 20) return 6000;
+  if (pollCount < 30) return 12000;
+  return 20000;
+}

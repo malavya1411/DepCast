@@ -1,17 +1,18 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { fetchScan } from '../api/depcastApi.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import { useSlowLoading } from '../hooks/useSlowLoading.js';
 import { buildScanCsv, downloadCsv } from '../utils/exportCsv.js';
-import { filterResults, packageDetailPath, summarizeResults } from '../utils/results.js';
+import { filterResults, nextScanPollInterval, packageDetailPath, summarizeResults } from '../utils/results.js';
 
 export default function ResultsPage() {
   const { id } = useParams();
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [query, setQuery] = useState('');
+  const pollCountRef = useRef(0);
 
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: ['scan', id],
@@ -20,7 +21,11 @@ export default function ResultsPage() {
       if ([404, 410, 429].includes(err?.status)) return false;
       return failureCount < 2;
     },
-    refetchInterval: q => (q.state.data?.state === 'running' ? 1500 : false),
+    refetchInterval: q => {
+      const interval = nextScanPollInterval(q.state.data?.state, pollCountRef.current);
+      if (interval !== false) pollCountRef.current += 1;
+      return interval;
+    },
   });
   const isSlow = useSlowLoading(isLoading);
 
