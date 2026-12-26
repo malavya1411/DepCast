@@ -16,12 +16,29 @@ function summarizeProjectDeps(deps = []) {
   return counts;
 }
 
+// Generic range pager so Supabase reads never silently truncate at 1,000 rows.
+export async function fetchAllSupabasePages(fetchPage, pageSize = 1000) {
+  const all = [];
+  let from = 0;
+  while (true) {
+    const to = from + pageSize - 1;
+    const rows = await fetchPage(from, to);
+    if (!rows || rows.length === 0) break;
+    all.push(...rows);
+    if (rows.length < pageSize) break;
+    from += pageSize;
+  }
+  return all;
+}
+
 export function createMemoryStore({ failNextDepsInsert = false } = {}) {
   const packages = new Map();
   const scans = new Map();
   const snapshots = [];
   const projects = new Map();
   const projectDeps = new Map(); // projectId -> array of dep rows
+  const projectHistory = new Map(); // projectId -> Map<checkDate, row>
+  const projectAlerts = new Map(); // projectId -> Map<`${checkDate}|${pkg}|${type}`, row>
   let shouldFailDeps = failNextDepsInsert;
 
   return {
@@ -113,16 +130,34 @@ export function createMemoryStore({ failNextDepsInsert = false } = {}) {
       }
 
       const id = crypto.randomUUID();
+      const nowIso = new Date().toISOString();
       const project = {
         id,
         user_id: userId,
         name,
         source_scan_id: sourceScanId ?? null,
         last_scan_at: lastScanAt,
-        created_at: new Date().toISOString(),
+        last_check_at: null,
+        last_check_failed_count: 0,
+        created_at: nowIso,
       };
       projects.set(id, project);
       projectDeps.set(id, structuredClone(deps));
+
+      const initialDate = (lastScanAt || nowIso).slice(0, 10);
+      const initCounts = summarizeProjectDeps(deps);
+      const modelVer = deps.find(d => d.last_model_version)?.last_model_version || 'lgbm-no-dl-v1';
+      projectHistory.set(id, new Map([[initialDate, {
+        check_date: initialDate,
+        high_count: initCounts.high,
+        medium_count: initCounts.medium,
+        low_count: initCounts.low,
+        already_quiet_count: initCounts.already_quiet,
+        not_scored_count: initCounts.not_scored,
+        model_version: modelVer,
+      }]]));
+      projectAlerts.set(id, new Map());
+
       return { status: 'created', project: structuredClone(project) };
     },
 
@@ -130,13 +165,50 @@ export function createMemoryStore({ failNextDepsInsert = false } = {}) {
       const p = projects.get(projectId);
       if (!p || p.user_id !== userId) return null;
       const deps = structuredClone(projectDeps.get(projectId) || []);
+      const historyMap = projectHistory.get(projectId) || new Map();
+      const history = [...historyMap.values()]
+        .sort((a, b) => a.check_date.localeCompare(b.check_date))
+        .map(h => ({
+          date: h.check_date,
+          high: h.high_count,
+          medium: h.medium_count,
+          low: h.low_count,
+          alreadyQuiet: h.already_quiet_count,
+          notScored: h.not_scored_count,
+          modelVersion: h.model_version,
+        }));
+
+      // Item 3: show ONLY changes belonging to the latest check date.
+      const latestCheckDate = p.last_check_at ? p.last_check_at.slice(0, 10) : null;
+      const alertsMap = projectAlerts.get(projectId) || new Map();
+      const changes = latestCheckDate
+        ? [...alertsMap.values()]
+            .filter(c => c.check_date === latestCheckDate)
+            .map(c => ({
+              package: c.package,
+              changeType: c.change_type,
+              oldStatus: c.old_status,
+              newStatus: c.new_status,
+              oldValue: c.old_value,
+              newValue: c.new_value,
+              oldModelVersion: c.old_model_version,
+              newModelVersion: c.new_model_version,
+              isModelChange: Boolean(c.is_model_change),
+              checkDate: c.check_date,
+            }))
+        : [];
+
       return {
         id: p.id,
         name: p.name,
         lastScanAt: p.last_scan_at,
+        lastCheckAt: p.last_check_at || null,
+        lastCheckFailedCount: p.last_check_failed_count || 0,
         createdAt: p.created_at,
         dependencyCount: deps.length,
         counts: summarizeProjectDeps(deps),
+        history,
+        changes,
         dependencies: deps.map(d => ({
           name: d.package,
           version: d.version,
@@ -158,7 +230,68 @@ export function createMemoryStore({ failNextDepsInsert = false } = {}) {
       if (!p || p.user_id !== userId) return false;
       projects.delete(projectId);
       projectDeps.delete(projectId);
+      projectHistory.delete(projectId);
+      projectAlerts.delete(projectId);
       return true;
+    },
+
+    async listAllProjectsForRescore() {
+      return [...projects.values()].map(p => structuredClone(p));
+    },
+
+    async listAllProjectDepsForRescore() {
+      const out = [];
+      for (const [projectId, deps] of projectDeps.entries()) {
+        for (const d of deps) {
+          out.push({ project_id: projectId, ...structuredClone(d) });
+        }
+      }
+      return out;
+    },
+
+    async applyProjectRescore({
+      projectId,
+      checkAt,
+      checkDate,
+      modelVersion,
+      depUpdates,
+      changes,
+      failedCount,
+      updateLastCheck,
+    }) {
+      const p = projects.get(projectId);
+      if (!p) return;
+      const deps = projectDeps.get(projectId) || [];
+      const byPkg = new Map(depUpdates.map(u => [u.package, u]));
+      for (const d of deps) {
+        const u = byPkg.get(d.package);
+        if (u) Object.assign(d, structuredClone(u));
+      }
+
+      if (!projectAlerts.has(projectId)) projectAlerts.set(projectId, new Map());
+      const alertsMap = projectAlerts.get(projectId);
+      for (const c of changes) {
+        alertsMap.set(`${checkDate}|${c.package}|${c.change_type}`, {
+          ...structuredClone(c),
+          check_date: checkDate,
+        });
+      }
+
+      if (updateLastCheck) {
+        const counts = summarizeProjectDeps(deps);
+        if (!projectHistory.has(projectId)) projectHistory.set(projectId, new Map());
+        projectHistory.get(projectId).set(checkDate, {
+          check_date: checkDate,
+          high_count: counts.high,
+          medium_count: counts.medium,
+          low_count: counts.low,
+          already_quiet_count: counts.already_quiet,
+          not_scored_count: counts.not_scored,
+          model_version: modelVersion,
+        });
+        p.last_check_at = checkAt;
+      }
+      p.last_check_failed_count = failedCount;
     },
 
     _hasScanRaw(id) {
@@ -283,7 +416,7 @@ export function createSupabaseStore({ url, serviceRoleKey }) {
     async getProjectByIdForUser(projectId, userId) {
       const { data: p, error } = await client
         .from('projects')
-        .select('id, name, last_scan_at, created_at, project_dependencies ( package, version, type, last_status, last_risk_label, last_release, last_deprecated, last_warning_signals, last_scoped_less_tested, last_scored_at, last_model_version )')
+        .select('id, name, last_scan_at, last_check_at, last_check_failed_count, created_at, project_dependencies ( package, version, type, last_status, last_risk_label, last_release, last_deprecated, last_warning_signals, last_scoped_less_tested, last_scored_at, last_model_version )')
         .eq('id', projectId)
         .eq('user_id', userId)
         .maybeSingle();
@@ -293,14 +426,57 @@ export function createSupabaseStore({ url, serviceRoleKey }) {
         throw new Error(`Supabase getProjectByIdForUser failed: ${error.message}`);
       }
       if (!p) return null;
+
+      const { data: histRows, error: histErr } = await client
+        .from('project_history')
+        .select('check_date, high_count, medium_count, low_count, already_quiet_count, not_scored_count, model_version')
+        .eq('project_id', projectId)
+        .order('check_date', { ascending: true });
+      if (histErr) throw new Error(`Supabase project_history read failed: ${histErr.message}`);
+
+      const latestCheckDate = p.last_check_at ? p.last_check_at.slice(0, 10) : null;
+      let changes = [];
+      if (latestCheckDate) {
+        const { data: changeRows, error: chErr } = await client
+          .from('alerts')
+          .select('package, change_type, old_status, new_status, old_value, new_value, old_model_version, new_model_version, is_model_change, check_date')
+          .eq('project_id', projectId)
+          .eq('check_date', latestCheckDate);
+        if (chErr) throw new Error(`Supabase alerts read failed: ${chErr.message}`);
+        changes = (changeRows || []).map(c => ({
+          package: c.package,
+          changeType: c.change_type,
+          oldStatus: c.old_status,
+          newStatus: c.new_status,
+          oldValue: c.old_value,
+          newValue: c.new_value,
+          oldModelVersion: c.old_model_version,
+          newModelVersion: c.new_model_version,
+          isModelChange: Boolean(c.is_model_change),
+          checkDate: c.check_date,
+        }));
+      }
+
       const deps = p.project_dependencies || [];
       return {
         id: p.id,
         name: p.name,
         lastScanAt: p.last_scan_at,
+        lastCheckAt: p.last_check_at || null,
+        lastCheckFailedCount: p.last_check_failed_count || 0,
         createdAt: p.created_at,
         dependencyCount: deps.length,
         counts: summarizeProjectDeps(deps),
+        history: (histRows || []).map(h => ({
+          date: h.check_date,
+          high: h.high_count,
+          medium: h.medium_count,
+          low: h.low_count,
+          alreadyQuiet: h.already_quiet_count,
+          notScored: h.not_scored_count,
+          modelVersion: h.model_version,
+        })),
+        changes,
         dependencies: deps.map(d => ({
           name: d.package,
           version: d.version,
@@ -329,6 +505,54 @@ export function createSupabaseStore({ url, serviceRoleKey }) {
         throw new Error(`Supabase deleteProjectForUser failed: ${error.message}`);
       }
       return (data?.length ?? 0) > 0;
+    },
+
+    async listAllProjectsForRescore() {
+      return fetchAllSupabasePages(async (from, to) => {
+        const { data, error } = await client
+          .from('projects')
+          .select('id, user_id, name, last_scan_at, last_check_at')
+          .order('id', { ascending: true })
+          .range(from, to);
+        if (error) throw new Error(`Supabase listAllProjectsForRescore failed: ${error.message}`);
+        return data;
+      });
+    },
+
+    async listAllProjectDepsForRescore() {
+      return fetchAllSupabasePages(async (from, to) => {
+        const { data, error } = await client
+          .from('project_dependencies')
+          .select('project_id, package, version, type, last_status, last_risk_label, last_release, last_deprecated, last_warning_signals, last_scoped_less_tested, last_scored_at, last_model_version')
+          .order('project_id', { ascending: true })
+          .order('package', { ascending: true })
+          .range(from, to);
+        if (error) throw new Error(`Supabase listAllProjectDepsForRescore failed: ${error.message}`);
+        return data;
+      });
+    },
+
+    async applyProjectRescore({
+      projectId,
+      checkAt,
+      checkDate,
+      modelVersion,
+      depUpdates,
+      changes,
+      failedCount,
+      updateLastCheck,
+    }) {
+      const { error } = await client.rpc('apply_project_rescore', {
+        p_project_id: projectId,
+        p_check_at: checkAt,
+        p_check_date: checkDate,
+        p_model_version: modelVersion,
+        p_dep_updates: depUpdates,
+        p_changes: changes,
+        p_failed_count: failedCount,
+        p_update_last_check: updateLastCheck,
+      });
+      if (error) throw new Error(`Supabase apply_project_rescore failed: ${error.message}`);
     },
   };
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sanitizeCsvCell, buildScanCsv } from '../src/utils/exportCsv.js';
 import { readFile } from 'node:fs/promises';
-import { filterResults, summarizeResults, sortScanResults, nextScanPollInterval, packageDetailPath } from '../src/utils/results.js';
+import { filterResults, formatProjectChange, summarizeResults, sortScanResults, nextScanPollInterval, packageDetailPath } from '../src/utils/results.js';
 import { resolveApiUrl, shouldRetryWakeUp } from '../src/api/url.js';
 import { sanitizeNextPath } from '../src/utils/authRedirect.js';
 
@@ -158,4 +158,27 @@ test('sanitizeNextPath prevents open redirects and allows internal paths', () =>
   assert.equal(sanitizeNextPath('/\\evil.com'), '/projects');
   assert.equal(sanitizeNextPath('/javascript:alert(1)'), '/projects');
   assert.equal(sanitizeNextPath(undefined), '/projects');
+});
+
+test('formatProjectChange displays unavailable -> scored as "Now checked: <status>"', () => {
+  assert.equal(
+    formatProjectChange({ changeType: 'status_change', oldStatus: 'unavailable', newStatus: 'low', oldValue: 'Unavailable', newValue: 'Lower risk' }),
+    'Now checked: Lower risk'
+  );
+  assert.equal(
+    formatProjectChange({ changeType: 'status_change', oldStatus: 'low', newStatus: 'unavailable', oldValue: 'Lower risk', newValue: 'Unavailable' }),
+    'Status: Lower risk → Unavailable'
+  );
+  assert.equal(
+    formatProjectChange({ changeType: 'status_change', oldStatus: 'low', newStatus: 'high', oldValue: 'Lower risk', newValue: 'High risk' }),
+    'Status: Lower risk → High risk'
+  );
+  assert.equal(
+    formatProjectChange({ changeType: 'new_stable_release', oldValue: '2026-01-01', newValue: '2026-12-01' }),
+    'New stable release: 2026-01-01 → 2026-12-01'
+  );
+  assert.equal(
+    formatProjectChange({ changeType: 'new_deprecation' }),
+    'Newly marked deprecated on npm'
+  );
 });
