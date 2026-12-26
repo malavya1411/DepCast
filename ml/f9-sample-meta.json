@@ -1,0 +1,17 @@
+{
+  "seed": 42,
+  "sample_date": "2026-12-26",
+  "model_version": "lgbm-no-dl-v1",
+  "checked_candidates": 6649,
+  "total_packages": 100,
+  "dev_count": 50,
+  "test_count": 50,
+  "buckets": {
+    "already_quiet": 50,
+    "high": 50
+  },
+  "shared_repo_count": 2,
+  "github_found_count": 71,
+  "no_repo_url_count": 23,
+  "notes": "No predicted finished/neglected/unclear labels are stored. Keep ml/f9-test.csv outside the repo until the rule is committed."
+}

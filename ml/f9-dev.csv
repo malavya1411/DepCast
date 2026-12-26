@@ -1,0 +1,51 @@
+package,npm_url,repo_url,repo_directory,shared_repo,last_stable_release,days_since_release,total_releases,deprecated,gh_archived,gh_last_push,gh_open_issues_count,gh_stars,readme_hints,label,notes
+weiyun-ui,https://www.npmjs.com/package/weiyun-ui,,,no,2025-05-12,593,362,no,na,na,na,na,,unclear,AI label. No repository URL (guide: unclear). npm page not checked.
+qcloud-iotexplorer-bluetooth-automation,https://www.npmjs.com/package/qcloud-iotexplorer-bluetooth-automation,,,no,2025-01-15,710,47,no,na,na,na,na,,unclear,AI label. No repository URL (guide: unclear). npm page not checked.
+glob-to-regexp,https://www.npmjs.com/package/glob-to-regexp,https://github.com/fitzgen/glob-to-regexp,,no,2019-04-01,2826,8,no,yes,2019-07-17,9,151,,unclear,AI label. Low. Archived; no completeness or abandonment statement seen; open items not reviewed.
+instant-markdown-d,https://www.npmjs.com/package/instant-markdown-d,https://github.com/instant-markdown/instant-markdown-d,,no,2023-09-30,1182,12,no,no,2025-08-18,19,198,,unclear,AI label. Low. Recent push and PR activity; open bug reports not reviewed.
+document-model-libs,https://www.npmjs.com/package/document-model-libs,,,no,2025-02-19,675,237,no,na,na,na,na,,unclear,AI label. No repository URL (guide: unclear). npm page not checked.
+vue-aui,https://www.npmjs.com/package/vue-aui,https://github.com/spartez/vue-aui,,no,2022-03-21,1741,75,no,na,na,na,na,,,NOT CHECKED: repository not opened.
+react-ui-cards,https://www.npmjs.com/package/react-ui-cards,https://github.com/nukeop/react-ui-cards,,no,2023-03-30,1367,22,no,no,2024-06-07,8,239,,,NOT CHECKED: repository not opened.
+vhautoweb-objects,https://www.npmjs.com/package/vhautoweb-objects,,,no,2025-07-16,528,343,no,na,na,na,na,,unclear,AI label. No repository URL (guide: unclear). npm page not checked.
+casbin-sequelize-adapter,https://www.npmjs.com/package/casbin-sequelize-adapter,https://github.com/node-casbin/sequelize-adapter,,no,2023-12-09,1113,16,no,no,2026-05-15,11,63,,,NOT CHECKED: repository not opened.
+isomor-babel,https://www.npmjs.com/package/isomor-babel,https://github.com/apiel/isomor,,no,2020-02-02,2519,71,no,no,2020-05-07,0,19,done,,NOT CHECKED: repository not opened.
+maxscalla-lib,https://www.npmjs.com/package/maxscalla-lib,,,no,2025-09-29,452,263,no,na,na,na,na,,unclear,AI label. No repository URL (guide: unclear). npm page not checked.
+q3-core-composer,https://www.npmjs.com/package/q3-core-composer,,,no,2025-07-01,543,287,no,na,na,na,na,,unclear,AI label. No repository URL (guide: unclear). npm page not checked.
+react-list-editable,https://www.npmjs.com/package/react-list-editable,https://github.com/arpitbatra123/react-list-editable,,no,2025-06-15,559,8,yes,yes,2026-11-24,0,3,archived,unclear,"AI label. Low. Deprecated and archived, but no reason or breakage seen."
+scene-view,https://www.npmjs.com/package/scene-view,,,no,2025-09-03,479,101,no,na,na,na,na,,unclear,AI label. No repository URL (guide: unclear). npm page not checked.
+storybook-router,https://www.npmjs.com/package/storybook-router,https://github.com/gvaldambrini/storybook-router,,no,2018-04-02,3190,18,no,no,2021-05-28,34,257,,unclear,AI label. Low. 34 open issues/PRs per CSV; content and replies not reviewed.
+cordova-hot-code-push-cli,https://www.npmjs.com/package/cordova-hot-code-push-cli,https://github.com/nordnet/cordova-hot-code-push-cli,,no,2016-05-05,3886,7,no,yes,2018-09-19,1,146,deprecated; done; stable,neglected,AI label. High. Repo archived Oct 2018; marked deprecated in search results and README keyword hit.
+font-loader,https://www.npmjs.com/package/font-loader,https://github.com/izaakschroeder/font-loader,,no,2015-06-04,4223,3,no,no,2019-12-03,6,40,,,NOT CHECKED: repository not opened.
+hapi-confi,https://www.npmjs.com/package/hapi-confi,https://github.com/firstandthird/hapi-confi,,no,2021-02-19,2136,48,no,yes,2021-02-19,2,0,,unclear,AI label. Low. Archived; open items not reviewed; no reason seen.
+string-escape-regex,https://www.npmjs.com/package/string-escape-regex,https://github.com/fabiospampinato/string-escape-regex,,no,2025-01-19,705,2,no,no,2025-01-19,0,1,,,NOT CHECKED: repository not opened.
+country-flags-sass,https://www.npmjs.com/package/country-flags-sass,https://github.com/yhnavein/country-flags-sass,,no,2016-06-24,3837,2,no,no,2016-06-27,0,5,,,NOT CHECKED: repository not opened.
+iotexplorer-ui-dev-config,https://www.npmjs.com/package/iotexplorer-ui-dev-config,,,no,2025-01-15,710,74,no,na,na,na,na,,unclear,AI label. No repository URL (guide: unclear). npm page not checked.
+angular2-navigate-with-data,https://www.npmjs.com/package/angular2-navigate-with-data,https://github.com/Hipparch/Angular2-navigate-with-data,,no,2018-03-03,3219,8,no,no,2018-04-03,6,33,,,NOT CHECKED: repository not opened.
+nimble-design-system,https://www.npmjs.com/package/nimble-design-system,https://github.com/Nimble-Institute/nimble-design-system,,no,2025-02-05,688,287,no,no,2025-02-05,11,2,,,NOT CHECKED: repository not opened.
+antd-schema-form,https://www.npmjs.com/package/antd-schema-form,https://github.com/duan602728596/antd-schema-form,,no,2025-01-22,703,36,no,no,2025-01-22,9,172,,,NOT CHECKED: repository not opened.
+next-lazy-hydrate,https://www.npmjs.com/package/next-lazy-hydrate,https://github.com/thanhlmm/next-lazy-hydrate,,no,2022-06-10,1660,6,no,no,2022-06-20,5,90,,,NOT CHECKED: repository not opened.
+react-google-font,https://www.npmjs.com/package/react-google-font,https://github.com/dherault/react-google-font,,no,2022-04-18,1712,4,no,no,2022-08-25,1,4,,,NOT CHECKED: repository not opened.
+0g,https://www.npmjs.com/package/0g,https://github.com/a-type/0g,,no,2024-05-20,950,23,no,no,2024-05-20,5,1,,,NOT CHECKED: repository not opened.
+thebe,https://www.npmjs.com/package/thebe,https://github.com/executablebooks/thebe,,no,2025-01-28,697,10,no,no,2026-06-23,117,449,,,NOT CHECKED: repository not opened.
+postcss-easy-import,https://www.npmjs.com/package/postcss-easy-import,https://github.com/TrySound/postcss-easy-import,,no,2022-02-25,1765,6,no,no,2023-02-10,13,197,,,NOT CHECKED: repository not opened.
+react-auto-form,https://www.npmjs.com/package/react-auto-form,https://github.com/insin/react-auto-form,,no,2020-05-16,2415,10,no,no,2020-05-16,5,117,,,NOT CHECKED: repository not opened.
+dyna-ts-react-module-boilerplate,https://www.npmjs.com/package/dyna-ts-react-module-boilerplate,https://github.com/aneldev/dyna-ts-react-module-boilerplate,,no,2024-12-28,728,101,no,no,2026-10-12,4,9,,,NOT CHECKED: repository not opened.
+credit-card,https://www.npmjs.com/package/credit-card,https://github.com/cjihrig/credit-card,,no,2019-02-19,2867,12,no,yes,2019-07-19,2,104,done; complete,unclear,AI label. Low. Archived/inactive; README keywords done/complete not verified in context.
+replyke,https://www.npmjs.com/package/replyke,,,no,2025-02-05,689,219,no,na,na,na,na,,unclear,AI label. No repository URL (guide: unclear). npm page not checked.
+kvweb-ui,https://www.npmjs.com/package/kvweb-ui,https://github.com/mykiot/static,,no,2025-08-28,485,539,no,na,na,na,na,,,NOT CHECKED: repository not opened.
+eslint-plugin-import-esm,https://www.npmjs.com/package/eslint-plugin-import-esm,https://github.com/satazor/eslint-plugin-import-esm,,no,2025-06-26,548,8,no,no,2025-06-26,4,3,,,NOT CHECKED: repository not opened.
+orangeui-test,https://www.npmjs.com/package/orangeui-test,https://github.com/chapelll/orangeUI,,no,2020-10-08,2270,5,no,no,2020-10-08,0,0,,,NOT CHECKED: repository not opened.
+vrkit-web-sdk,https://www.npmjs.com/package/vrkit-web-sdk,,,no,2023-02-02,1423,276,no,na,na,na,na,,unclear,AI label. No repository URL (guide: unclear). npm page not checked.
+react-progress-button,https://www.npmjs.com/package/react-progress-button,https://github.com/mathieudutour/react-progress-button,,no,2017-09-29,3375,26,no,no,2022-02-15,8,523,,unclear,AI label. Low. Open items exist; content and replies not reviewed.
+pol-ui,https://www.npmjs.com/package/pol-ui,https://github.com/PolGubau/pol-ui,,no,2025-01-05,720,448,no,no,2025-04-27,0,7,complete,,NOT CHECKED: repository not opened.
+detectlanguage,https://www.npmjs.com/package/detectlanguage,https://github.com/detectlanguage/detectlanguage-node,,no,2025-08-20,493,12,no,no,2026-12-23,1,26,,,NOT CHECKED: repository not opened.
+qcloud-iotexplorer-bluetooth-adapter-llsync,https://www.npmjs.com/package/qcloud-iotexplorer-bluetooth-adapter-llsync,,,no,2025-01-15,710,98,no,na,na,na,na,,unclear,AI label. No repository URL (guide: unclear). npm page not checked.
+yj-player,https://www.npmjs.com/package/yj-player,,,no,2021-08-02,1972,15,no,na,na,na,na,,unclear,AI label. No repository URL (guide: unclear). npm page not checked.
+react-terminal,https://www.npmjs.com/package/react-terminal,https://github.com/bony2023/react-terminal,,no,2025-01-16,708,30,no,no,2025-05-02,30,375,,,NOT CHECKED: repository not opened.
+edge-error,https://www.npmjs.com/package/edge-error,https://github.com/edge-js/error,,no,2025-01-18,707,19,no,no,2025-08-21,0,5,,,NOT CHECKED: repository not opened.
+mathjax-angular,https://www.npmjs.com/package/mathjax-angular,https://github.com/sajivkumar/mathjax-angular,,no,2025-05-14,591,16,no,no,2025-05-14,2,9,,,NOT CHECKED: repository not opened.
+tour,https://www.npmjs.com/package/tour,https://github.com/tourjs/tour,,no,2016-07-02,3829,7,no,no,2024-07-20,26,95,,,NOT CHECKED: repository not opened.
+storybook-addon-deps,https://www.npmjs.com/package/storybook-addon-deps,https://github.com/atanasster/storybook-addon-deps,,no,2021-04-21,2075,41,no,no,2021-04-21,6,61,,,NOT CHECKED: repository not opened.
+gatsby-theme-nodeschool,https://www.npmjs.com/package/gatsby-theme-nodeschool,https://github.com/halkeye/gatsby-theme-nodeschool,,no,2025-01-25,700,53,no,yes,2025-05-17,22,6,,unclear,AI label. Low. Archived per CSV; reason not found.
+beautiful-react-table,https://www.npmjs.com/package/beautiful-react-table,https://github.com/PandaTechAM/table-package,,no,2025-07-16,528,132,no,yes,2025-07-16,1,0,complete,unclear,AI label. Low. Archived per CSV; 'complete' keyword not verified.
+lesshint-reporter-stylisher,https://www.npmjs.com/package/lesshint-reporter-stylisher,https://github.com/k-lange/lesshint-reporter-stylisher,,no,2016-08-24,3776,1,no,no,2017-03-31,0,0,,,NOT CHECKED: repository not opened.
