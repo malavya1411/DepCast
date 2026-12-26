@@ -96,3 +96,19 @@ export function nextScanPollInterval(state, pollCount = 0) {
   if (pollCount < 30) return 12000;
   return 20000;
 }
+
+export function formatProjectChange(change) {
+  if (change.changeType === 'status_change') {
+    if (change.oldStatus === 'unavailable' && change.newStatus !== 'unavailable') {
+      return `Now checked: ${change.newValue}`;
+    }
+    return `Status: ${change.oldValue} → ${change.newValue}`;
+  }
+  if (change.changeType === 'new_stable_release') {
+    return `New stable release: ${change.oldValue} → ${change.newValue}`;
+  }
+  if (change.changeType === 'new_deprecation') {
+    return 'Newly marked deprecated on npm';
+  }
+  return '';
+}

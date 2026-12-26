@@ -5,7 +5,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 import { deleteProject, fetchProject } from '../api/depcastApi.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { packageDetailPath, sortScanResults } from '../utils/results.js';
+import { formatProjectChange, packageDetailPath, sortScanResults } from '../utils/results.js';
 
 export default function ProjectDetailPage() {
   const { id } = useParams();
@@ -132,9 +132,7 @@ export default function ProjectDetailPage() {
                   )}
                 </div>
                 <div className="text-xs text-slate-600">
-                  {c.changeType === 'status_change' && `Status: ${c.oldValue} → ${c.newValue}`}
-                  {c.changeType === 'new_stable_release' && `New stable release: ${c.oldValue} → ${c.newValue}`}
-                  {c.changeType === 'new_deprecation' && 'Newly marked deprecated on npm'}
+                  {formatProjectChange(c)}
                 </div>
               </li>
             ))}

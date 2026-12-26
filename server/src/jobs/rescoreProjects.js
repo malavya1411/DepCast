@@ -182,6 +182,7 @@ export async function runRescoreJob({
   // Apply updates per project in ONE atomic DB transaction.
   let projectsUpdated = 0;
   let projectsSkippedAllFailed = 0;
+  let projectsDbFailed = 0;
   let changesRecorded = 0;
 
   for (const project of projects) {
@@ -207,22 +208,28 @@ export async function runRescoreJob({
     const hasFetchable = deps.some(d => !isSkippableDependency(d));
     const updateLastCheck = !hasFetchable || projectSucceeded > 0;
 
-    await store.applyProjectRescore({
-      projectId: project.id,
-      checkAt: checkAtIso,
-      checkDate,
-      modelVersion: scorer.modelVersion,
-      depUpdates,
-      changes,
-      failedCount: projectFailed,
-      updateLastCheck,
-    });
+    try {
+      await store.applyProjectRescore({
+        projectId: project.id,
+        checkAt: checkAtIso,
+        checkDate,
+        modelVersion: scorer.modelVersion,
+        depUpdates,
+        changes,
+        failedCount: projectFailed,
+        updateLastCheck,
+      });
 
-    if (updateLastCheck) {
-      projectsUpdated++;
-      changesRecorded += changes.length;
-    } else {
-      projectsSkippedAllFailed++;
+      if (updateLastCheck) {
+        projectsUpdated++;
+        changesRecorded += changes.length;
+      } else {
+        projectsSkippedAllFailed++;
+      }
+    } catch (err) {
+      projectsDbFailed++;
+      const shortErr = String(err?.message || 'database write failed').slice(0, 120);
+      log(`[Rescore error] project=${project.id} error=${shortErr}`);
     }
   }
 
@@ -235,6 +242,7 @@ export async function runRescoreJob({
     projectsTotal: projects.length,
     projectsUpdated,
     projectsSkippedAllFailed,
+    projectsDbFailed,
     totalDependencyRows: allDeps.length,
     uniquePackages: packageList.length,
     fetchedOk,
@@ -256,8 +264,8 @@ async function main() {
     throw new Error('rescoreProjects requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
   }
   const summary = await runRescoreJob({ store, scorer });
-  if (summary.majorityFailed) {
-    console.error('Rescore job exiting non-zero because most package fetches failed.');
+  if (summary.majorityFailed || summary.projectsDbFailed > 0) {
+    console.error('Rescore job exiting non-zero due to failed project updates or majority fetch failures.');
     process.exitCode = 1;
   }
 }

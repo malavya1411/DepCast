@@ -180,3 +180,63 @@ test('runRescoreJob: zero successful fetches does NOT update last_check_at and s
   assert.equal(detail.lastCheckFailedCount, 1);
   assert.equal(detail.history.length, 1); // only initial saved history row
 });
+
+test('runRescoreJob: DB error on one project logs ID, skips it, and continues updating other projects', async () => {
+  const store = createMemoryStore();
+  const { project: pFail } = await store.saveProjectWithDeps({
+    userId: 'user-d',
+    name: 'Fail Proj',
+    sourceScanId: 's-d1',
+    lastScanAt: '2026-12-01T00:00:00.000Z',
+    deps: [
+      { package: 'good-pkg', version: '^1.0.0', type: 'runtime', last_status: 'medium', last_risk_label: 'Medium risk', last_release: '2026-01-01', last_deprecated: false, last_warning_signals: [], last_scoped_less_tested: false, last_scored_at: '2026-12-01', last_model_version: 'lgbm-no-dl-v1' },
+    ],
+  });
+  const { project: pOk } = await store.saveProjectWithDeps({
+    userId: 'user-d',
+    name: 'Ok Proj',
+    sourceScanId: 's-d2',
+    lastScanAt: '2026-12-01T00:00:00.000Z',
+    deps: [
+      { package: 'good-pkg', version: '^1.0.0', type: 'runtime', last_status: 'medium', last_risk_label: 'Medium risk', last_release: '2026-01-01', last_deprecated: false, last_warning_signals: [], last_scoped_less_tested: false, last_scored_at: '2026-12-01', last_model_version: 'lgbm-no-dl-v1' },
+    ],
+  });
+
+  const logs = [];
+  const wrappedStore = {
+    ...store,
+    applyProjectRescore: async args => {
+      if (args.projectId === pFail.id) throw new Error('Simulated DB write error');
+      return store.applyProjectRescore(args);
+    },
+  };
+
+  const summary = await runRescoreJob({
+    store: wrappedStore,
+    scorer: fakeScorer(),
+    fetchPackumentImpl: async () => ({
+      ok: true,
+      doc: {
+        name: 'good-pkg',
+        'dist-tags': { latest: '1.1.0' },
+        time: { '1.0.0': '2024-01-01T00:00:00.000Z', '1.1.0': '2026-12-10T00:00:00.000Z' },
+        versions: { '1.0.0': {}, '1.1.0': {} },
+      },
+    }),
+    delayMs: 0,
+    nowMs: Date.parse('2026-12-26T04:00:00.000Z'),
+    log: (...args) => logs.push(args.join(' ')),
+  });
+
+  assert.equal(summary.projectsDbFailed, 1);
+  assert.equal(summary.projectsUpdated, 1);
+  assert.ok(logs.some(line => line.includes(pFail.id) && line.includes('Simulated DB write error')));
+
+  const failDetail = await store.getProjectByIdForUser(pFail.id, 'user-d');
+  assert.equal(failDetail.lastCheckAt, null);
+  assert.equal(failDetail.dependencies[0].status, 'medium');
+
+  const okDetail = await store.getProjectByIdForUser(pOk.id, 'user-d');
+  assert.equal(okDetail.lastCheckAt, '2026-12-26T04:00:00.000Z');
+  assert.equal(okDetail.dependencies[0].status, 'low');
+});
