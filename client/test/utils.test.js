@@ -4,6 +4,7 @@ import { sanitizeCsvCell, buildScanCsv } from '../src/utils/exportCsv.js';
 import { readFile } from 'node:fs/promises';
 import { filterResults, summarizeResults, sortScanResults, nextScanPollInterval, packageDetailPath } from '../src/utils/results.js';
 import { resolveApiUrl, shouldRetryWakeUp } from '../src/api/url.js';
+import { sanitizeNextPath } from '../src/utils/authRedirect.js';
 
 test('sanitizeCsvCell neutralizes CSV formula injection prefixes and escapes quotes', () => {
   assert.equal(sanitizeCsvCell('=SUM(A1:A2)'), `"'=SUM(A1:A2)"`);
@@ -147,4 +148,14 @@ test('method-report.json 2024 band counts sum to 2,413 and match rates and share
   assert.equal(lr['2022'].bandTotal, 1724);
   assert.equal(lr['2024'].rows, 92);
   assert.equal(lr['2024'].bandTotal, 1719);
+});
+
+test('sanitizeNextPath prevents open redirects and allows internal paths', () => {
+  assert.equal(sanitizeNextPath('/scan/abc123'), '/scan/abc123');
+  assert.equal(sanitizeNextPath('/projects'), '/projects');
+  assert.equal(sanitizeNextPath('https://evil.com'), '/projects');
+  assert.equal(sanitizeNextPath('//evil.com'), '/projects');
+  assert.equal(sanitizeNextPath('/\\evil.com'), '/projects');
+  assert.equal(sanitizeNextPath('/javascript:alert(1)'), '/projects');
+  assert.equal(sanitizeNextPath(undefined), '/projects');
 });

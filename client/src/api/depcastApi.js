@@ -55,3 +55,32 @@ export function fetchScan(scanId, opts) {
 export function fetchPackageDetail(name, opts) {
   return request(`/api/package/${encodeURIComponent(name)}`, {}, opts);
 }
+
+function authHeaders(accessToken) {
+  return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
+}
+
+export function listProjects(accessToken, opts) {
+  return request('/api/projects', { headers: authHeaders(accessToken) }, opts);
+}
+
+export function saveProject({ name, scanId, accessToken }, opts) {
+  return request('/api/projects', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders(accessToken) },
+    body: JSON.stringify({ name, scanId }),
+  }, opts);
+}
+
+export function fetchProject(projectId, accessToken, opts) {
+  return request(`/api/projects/${encodeURIComponent(projectId)}`, {
+    headers: authHeaders(accessToken),
+  }, opts);
+}
+
+export function deleteProject(projectId, accessToken, opts) {
+  return request(`/api/projects/${encodeURIComponent(projectId)}`, {
+    method: 'DELETE',
+    headers: authHeaders(accessToken),
+  }, opts);
+}

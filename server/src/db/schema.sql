@@ -37,17 +37,51 @@ create table if not exists public.projects (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
   name text not null,
+  source_scan_id text,
+  last_scan_at timestamptz,
   alerts_enabled boolean not null default true,
   created_at timestamptz not null default now()
 );
+
+-- Additive columns for existing databases that already ran v1 of schema.sql
+alter table public.projects
+  add column if not exists source_scan_id text,
+  add column if not exists last_scan_at timestamptz;
+
+create index if not exists projects_user_id_created_at_idx
+  on public.projects (user_id, created_at desc);
+
+-- Prevent double-click duplicate saves of the same scan by the same user.
+-- Plain text column (no FK to scans) so projects survive 30-day scan expiry.
+create unique index if not exists projects_user_source_scan_uidx
+  on public.projects (user_id, source_scan_id)
+  where source_scan_id is not null;
 
 create table if not exists public.project_dependencies (
   project_id uuid not null references public.projects (id) on delete cascade,
   package text not null,
   version text not null,
   type text not null check (type in ('runtime', 'development')),
+  last_status text,
+  last_risk_label text,
+  last_release text,
+  last_deprecated boolean not null default false,
+  last_warning_signals jsonb not null default '[]'::jsonb,
+  last_scoped_less_tested boolean not null default false,
+  last_scored_at date,
+  last_model_version text,
   primary key (project_id, package)
 );
+
+alter table public.project_dependencies
+  add column if not exists last_status text,
+  add column if not exists last_risk_label text,
+  add column if not exists last_release text,
+  add column if not exists last_deprecated boolean not null default false,
+  add column if not exists last_warning_signals jsonb not null default '[]'::jsonb,
+  add column if not exists last_scoped_less_tested boolean not null default false,
+  add column if not exists last_scored_at date,
+  add column if not exists last_model_version text;
 
 create table if not exists public.alerts (
   id bigserial primary key,
@@ -82,6 +116,76 @@ grant select, insert, update, delete on table public.projects to service_role;
 grant select, insert, update, delete on table public.project_dependencies to service_role;
 grant select, insert, update, delete on table public.alerts to service_role;
 grant usage, select on all sequences in schema public to service_role;
+
+-- Atomic save: inserts a project and all its dependencies in a single transaction
+-- so a project is never left without its dependencies. Enforces 20-project cap per user.
+create or replace function public.save_project_with_deps(
+  p_user_id uuid,
+  p_name text,
+  p_source_scan_id text,
+  p_last_scan_at timestamptz,
+  p_deps jsonb,
+  p_max_projects integer default 20
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_existing public.projects%rowtype;
+  v_count integer;
+  v_project public.projects%rowtype;
+begin
+  if p_source_scan_id is not null then
+    select * into v_existing
+    from public.projects
+    where user_id = p_user_id and source_scan_id = p_source_scan_id
+    limit 1;
+    if found then
+      return jsonb_build_object('status', 'duplicate', 'project', to_jsonb(v_existing));
+    end if;
+  end if;
+
+  select count(*) into v_count
+  from public.projects
+  where user_id = p_user_id;
+
+  if v_count >= p_max_projects then
+    return jsonb_build_object('status', 'limit_reached');
+  end if;
+
+  insert into public.projects (user_id, name, source_scan_id, last_scan_at)
+  values (p_user_id, p_name, p_source_scan_id, p_last_scan_at)
+  returning * into v_project;
+
+  insert into public.project_dependencies (
+    project_id, package, version, type,
+    last_status, last_risk_label, last_release,
+    last_deprecated, last_warning_signals,
+    last_scoped_less_tested, last_scored_at, last_model_version
+  )
+  select
+    v_project.id,
+    d->>'package',
+    coalesce(d->>'version', ''),
+    d->>'type',
+    d->>'last_status',
+    d->>'last_risk_label',
+    d->>'last_release',
+    coalesce((d->>'last_deprecated')::boolean, false),
+    coalesce(d->'last_warning_signals', '[]'::jsonb),
+    coalesce((d->>'last_scoped_less_tested')::boolean, false),
+    case when nullif(d->>'last_scored_at', '') is null then null else (d->>'last_scored_at')::date end,
+    d->>'last_model_version'
+  from jsonb_array_elements(coalesce(p_deps, '[]'::jsonb)) as d;
+
+  return jsonb_build_object('status', 'created', 'project', to_jsonb(v_project));
+end;
+$$;
+
+revoke all on function public.save_project_with_deps(uuid, text, text, timestamptz, jsonb, integer) from public, anon, authenticated;
+grant execute on function public.save_project_with_deps(uuid, text, text, timestamptz, jsonb, integer) to service_role;
 
 -- P1 user-owned tables: users can only access their own rows (when authenticated grants are added in P1).
 drop policy if exists "users manage own projects" on public.projects;

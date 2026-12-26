@@ -3,9 +3,10 @@ import crypto from 'node:crypto';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { CONFIG } from './config.js';
-import { parsePackageJson } from './services/parsePackageJson.js';
+import { parsePackageJson, sanitizeDeclaredVersion } from './services/parsePackageJson.js';
 import { fetchFullPackument, getPackumentWithCache } from './services/registry.js';
 import { runScanBatch, evaluatePackageDoc, buildQuarterlyReleases } from './services/scanner.js';
+import { createRequireAuth } from './middleware/requireAuth.js';
 
 export function parseTrustProxy(value) {
   if (value === undefined || value === null || value === '' || value === 'false' || value === '0') return false;
@@ -30,6 +31,9 @@ export function createApp({
   rateLimitMax = CONFIG.rateLimitMaxScans,
   packageRateLimitMax = CONFIG.rateLimitMaxPackage,
   scanReadRateLimitMax = CONFIG.rateLimitMaxScanReads,
+  projectReadRateLimitMax = CONFIG.rateLimitMaxProjects,
+  projectWriteRateLimitMax = CONFIG.rateLimitMaxProjectWrites,
+  verifyToken = token => store.verifyAccessToken?.(token),
   trustProxy = parseTrustProxy(process.env.TRUST_PROXY),
   corsOrigins = parseAllowedOrigins(process.env.CORS_ORIGIN),
 } = {}) {
@@ -46,8 +50,8 @@ export function createApp({
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
     }
-    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     next();
   });
@@ -86,6 +90,24 @@ export function createApp({
     legacyHeaders: false,
     message: { error: 'Too many package detail requests. Please try again later.' },
   });
+
+  const projectReadLimiter = rateLimit({
+    windowMs: CONFIG.rateLimitWindowMs,
+    limit: projectReadRateLimitMax,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many project requests. Please try again later.' },
+  });
+
+  const projectWriteLimiter = rateLimit({
+    windowMs: CONFIG.rateLimitWindowMs,
+    limit: projectWriteRateLimitMax,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many project changes. Please try again later.' },
+  });
+
+  const requireAuth = createRequireAuth({ verifyToken });
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -231,6 +253,102 @@ export function createApp({
         downloadFloorChecked: CONFIG.downloadFloorChecked,
         note: 'This is a warning to check, not a verdict.',
       });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // F6: Saved projects (authenticated; every query filters by verified req.user.id).
+  app.get('/api/projects', projectReadLimiter, requireAuth, async (req, res, next) => {
+    try {
+      const projects = await store.listProjectsByUser(req.user.id);
+      res.json({ projects, maxProjects: CONFIG.maxProjectsPerUser });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/projects', projectWriteLimiter, requireAuth, async (req, res, next) => {
+    try {
+      const rawName = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+      const scanId = typeof req.body?.scanId === 'string' ? req.body.scanId.trim() : '';
+      if (!rawName || rawName.length > 80) {
+        return res.status(400).json({ error: 'Project name must be between 1 and 80 characters.' });
+      }
+      if (!scanId) {
+        return res.status(400).json({ error: 'A valid scanId is required to save a project.' });
+      }
+
+      const { state, scan } = await store.getScan(scanId, nowFn());
+      if (state === 'expired') {
+        return res.status(410).json({ error: 'This scan has expired and cannot be saved.' });
+      }
+      if (state === 'not_found') {
+        return res.status(404).json({ error: 'Scan not found.' });
+      }
+      if (scan.state !== 'complete') {
+        return res.status(409).json({ error: 'Only completed scans can be saved as a project.' });
+      }
+
+      // Copy ONLY dependency names, allowlisted versions, types, and scoring results.
+      const deps = (scan.results || []).map(item => ({
+        package: String(item.name),
+        version: item.status === 'skipped' ? 'non-registry' : sanitizeDeclaredVersion(item.version),
+        type: item.type === 'development' ? 'development' : 'runtime',
+        last_status: item.status ?? null,
+        last_risk_label: item.riskLabel ?? null,
+        last_release: item.lastRelease ?? null,
+        last_deprecated: Boolean(item.deprecated),
+        last_warning_signals: Array.isArray(item.warningSignals) ? item.warningSignals.slice(0, 3) : [],
+        last_scoped_less_tested: Boolean(item.scopedLessTested),
+        last_scored_at: item.scoredAt ?? null,
+        last_model_version: item.modelVersion ?? null,
+      }));
+
+      // Never trust any user_id sent by the client; always use verified req.user.id.
+      const saved = await store.saveProjectWithDeps({
+        userId: req.user.id,
+        name: rawName,
+        sourceScanId: scanId,
+        lastScanAt: scan.created_at || new Date(nowFn()).toISOString(),
+        deps,
+        maxProjects: CONFIG.maxProjectsPerUser,
+      });
+
+      if (saved.status === 'limit_reached') {
+        return res.status(409).json({ error: `You can save up to ${CONFIG.maxProjectsPerUser} projects. Delete one to save another.` });
+      }
+      if (saved.status === 'duplicate') {
+        return res.status(200).json({
+          project: { id: saved.project.id, name: saved.project.name },
+          alreadySaved: true,
+        });
+      }
+
+      res.status(201).json({
+        project: { id: saved.project.id, name: saved.project.name },
+        alreadySaved: false,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/projects/:id', projectReadLimiter, requireAuth, async (req, res, next) => {
+    try {
+      const project = await store.getProjectByIdForUser(req.params.id, req.user.id);
+      if (!project) return res.status(404).json({ error: 'Project not found.' });
+      res.json({ project });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.delete('/api/projects/:id', projectWriteLimiter, requireAuth, async (req, res, next) => {
+    try {
+      const deleted = await store.deleteProjectForUser(req.params.id, req.user.id);
+      if (!deleted) return res.status(404).json({ error: 'Project not found.' });
+      res.status(200).json({ ok: true });
     } catch (err) {
       next(err);
     }
