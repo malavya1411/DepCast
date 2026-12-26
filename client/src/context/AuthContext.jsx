@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { isAuthConfigured, supabaseAuth } from '../api/supabaseAuth.js';
+import { getSupabaseAuth, hasPendingAuthOrSession, isAuthConfigured } from '../api/supabaseAuth.js';
 import { sanitizeNextPath } from '../utils/authRedirect.js';
 
 const AuthContext = createContext({
@@ -16,36 +16,48 @@ const NEXT_STORAGE_KEY = 'depcast_post_login_next';
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
-  const [loading, setLoading] = useState(isAuthConfigured);
+  const [loading, setLoading] = useState(() => hasPendingAuthOrSession());
 
   useEffect(() => {
-    if (!supabaseAuth) return undefined;
+    if (!hasPendingAuthOrSession()) return undefined;
 
     let active = true;
-    supabaseAuth.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setSession(data?.session || null);
-      setLoading(false);
-    });
+    let subscription = null;
 
-    const { data: listener } = supabaseAuth.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession || null);
-      setLoading(false);
+    getSupabaseAuth().then(client => {
+      if (!client || !active) {
+        if (active) setLoading(false);
+        return;
+      }
+
+      client.auth.getSession().then(({ data }) => {
+        if (!active) return;
+        setSession(data?.session || null);
+        setLoading(false);
+      });
+
+      const { data: listener } = client.auth.onAuthStateChange((_event, nextSession) => {
+        if (!active) return;
+        setSession(nextSession || null);
+        setLoading(false);
+      });
+      subscription = listener?.subscription || null;
     });
 
     return () => {
       active = false;
-      listener?.subscription?.unsubscribe();
+      subscription?.unsubscribe();
     };
   }, []);
 
   async function signInWithGitHub(nextPath = '/projects') {
-    if (!supabaseAuth) throw new Error('GitHub sign-in is not configured.');
+    const client = await getSupabaseAuth();
+    if (!client) throw new Error('GitHub sign-in is not configured.');
     const safeNext = sanitizeNextPath(nextPath, '/projects');
     sessionStorage.setItem(NEXT_STORAGE_KEY, safeNext);
     const redirectTo = `${window.location.origin}/login`;
 
-    const { error } = await supabaseAuth.auth.signInWithOAuth({
+    const { error } = await client.auth.signInWithOAuth({
       provider: 'github',
       options: {
         redirectTo,
@@ -57,8 +69,8 @@ export function AuthProvider({ children }) {
   }
 
   async function signOut() {
-    if (!supabaseAuth) return;
-    await supabaseAuth.auth.signOut();
+    const client = await getSupabaseAuth();
+    if (client) await client.auth.signOut();
     setSession(null);
   }
 

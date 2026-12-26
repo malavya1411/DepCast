@@ -137,6 +137,10 @@ declare
   v_count integer;
   v_project public.projects%rowtype;
 begin
+  -- Serialize concurrent project saves per user so the 20-project cap and
+  -- duplicate-scan check cannot race across parallel requests.
+  perform pg_advisory_xact_lock(hashtext(p_user_id::text));
+
   if p_source_scan_id is not null then
     select * into v_existing
     from public.projects
