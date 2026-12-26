@@ -91,11 +91,53 @@ test('parsePackageJson discards non-dependency fields, skips non-registry specs,
   assert.equal(parsed.toFetch[0].type, 'runtime');
   assert.equal(parsed.toFetch[1].name, '@babel/core');
   assert.equal(parsed.skipped.length, 3);
+  for (const s of parsed.skipped) {
+    assert.equal(s.version, 'non-registry');
+  }
 
   const tooMany = {};
   for (let i = 0; i < CONFIG.maxDepsPerScan + 1; i++) tooMany[`pkg-${i}`] = '1.0.0';
   assert.throws(() => parsePackageJson({ dependencies: tooMany }), /Too many direct dependencies/);
   assert.throws(() => parsePackageJson('{not valid json'), /Invalid JSON/);
+});
+
+test('parsePackageJson allowlists valid semver ranges and dist-tags, redacts everything else', () => {
+  const parsed = parsePackageJson({
+    dependencies: {
+      // Valid semver ranges and simple dist-tag (must stay unchanged)
+      'caret-pkg': '^1.2.3',
+      'range-pkg': '>=2 <3',
+      'xrange-pkg': '1.x',
+      'star-pkg': '*',
+      'tag-pkg': 'latest',
+      // Non-registry / credentialed / local specs (must become "non-registry")
+      'git-cred': 'git+https://fake-user:fake-token@github.com/org/private.git',
+      'http-cred': 'https://fake-user:fake-pass@example.com/pkg.tgz',
+      'git-ssh': 'git@github.com:org/repo.git',
+      'rel-path': '../local',
+      'file-path': 'file:/Users/someone/secret',
+      'link-path': 'link:../local',
+      'ws-pkg': 'workspace:*',
+    },
+  });
+
+  const fetched = Object.fromEntries(parsed.toFetch.map(d => [d.name, d.version]));
+  assert.deepEqual(fetched, {
+    'caret-pkg': '^1.2.3',
+    'range-pkg': '>=2 <3',
+    'xrange-pkg': '1.x',
+    'star-pkg': '*',
+    'tag-pkg': 'latest',
+  });
+
+  const serializedSkipped = JSON.stringify(parsed.skipped);
+  assert.equal(parsed.skipped.length, 7);
+  for (const s of parsed.skipped) {
+    assert.equal(s.version, 'non-registry');
+  }
+  for (const leak of ['fake-token', 'fake-pass', 'git@github.com', '../local', '/Users/someone/secret', 'workspace:', '://']) {
+    assert.ok(!serializedSkipped.includes(leak), `Leaked substring: ${leak}`);
+  }
 });
 
 test('fetchFullPackument retries transient 429 and detects unpublished stubs', async () => {
@@ -222,6 +264,8 @@ test('Express API end-to-end: statuses, scoped caveat, lower risk label, caching
     assert.equal(byName['prerelease-only-pkg'].riskLabel, 'No stable release yet');
     assert.equal(byName['missing-pkg'].status, 'unavailable');
     assert.equal(byName['local-pkg'].status, 'skipped');
+    assert.equal(byName['local-pkg'].version, 'non-registry');
+    assert.ok(!JSON.stringify(body).includes('file:../local'));
 
     // 3. Second scan hits 24h package cache (no extra registry fetches for cached ok docs)
     const beforeSecond = fetchCount;

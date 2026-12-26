@@ -204,7 +204,7 @@ export async function runScanBatch(toFetch, skipped, {
   const scoredAt = new Date(cutoffMs).toISOString().slice(0, 10);
   const results = skipped.map(dep => ({
     name: dep.name,
-    version: dep.version,
+    version: 'non-registry',
     type: dep.type,
     status: 'skipped',
     riskLabel: riskLabelForStatus('skipped'),

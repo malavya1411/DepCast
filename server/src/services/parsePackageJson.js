@@ -1,33 +1,37 @@
-// Parses package.json and keeps ONLY dependency names and version ranges.
+// Parses package.json and keeps ONLY dependency names and allowlisted version ranges.
 // Discards all other fields (scripts, repository, author, env, etc.).
+import semver from 'semver';
 import { CONFIG } from '../config.js';
 
-const NON_REGISTRY_PREFIXES = [
-  'file:',
-  'link:',
-  'workspace:',
-  'portal:',
-  'git:',
-  'git+',
-  'github:',
-  'gitlab:',
-  'bitbucket:',
-  'http:',
-  'https:',
-  'npm:',
-];
+export const NON_REGISTRY_VERSION_LABEL = 'non-registry';
 
 // Matches valid unscoped or scoped npm package names (conservative guard against bad input).
 const VALID_PKG_NAME_RE = /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/i;
 
+// Simple npm dist-tags only (e.g. "latest", "next", "beta-1"). Excludes "/", ":", "@", spaces.
+const SIMPLE_DIST_TAG_RE = /^[a-z][a-z0-9._-]{0,31}$/i;
+
+export function isAllowedRegistryVersion(versionSpec) {
+  if (typeof versionSpec !== 'string') return false;
+  const trimmed = versionSpec.trim();
+  if (!trimmed) return false;
+  if (semver.validRange(trimmed, { loose: false }) !== null) return true;
+  if (SIMPLE_DIST_TAG_RE.test(trimmed)) return true;
+  return false;
+}
+
+export function sanitizeDeclaredVersion(versionSpec) {
+  if (typeof versionSpec !== 'string') return NON_REGISTRY_VERSION_LABEL;
+  const trimmed = versionSpec.trim();
+  if (!trimmed) return '';
+  return isAllowedRegistryVersion(trimmed) ? trimmed : NON_REGISTRY_VERSION_LABEL;
+}
+
 export function isNonRegistrySpec(versionSpec) {
   if (typeof versionSpec !== 'string') return true;
-  const trimmed = versionSpec.trim().toLowerCase();
+  const trimmed = versionSpec.trim();
   if (!trimmed) return false;
-  if (NON_REGISTRY_PREFIXES.some(p => trimmed.startsWith(p))) return true;
-  // GitHub shorthand like "user/repo" or "user/repo#branch"
-  if (/^[a-z0-9_.-]+\/[a-z0-9_.-]+(#.*)?$/i.test(trimmed)) return true;
-  return false;
+  return !isAllowedRegistryVersion(trimmed);
 }
 
 export function parsePackageJson(rawInput, { maxDeps = CONFIG.maxDepsPerScan } = {}) {
@@ -48,7 +52,7 @@ export function parsePackageJson(rawInput, { maxDeps = CONFIG.maxDepsPerScan } =
     throw err;
   }
 
-  // Read ONLY dependency names and version strings. Discard every other key.
+  // Read ONLY dependency names and allowlisted version strings. Discard every other key.
   const depMap = new Map();
   const addSection = (section, type) => {
     if (!section || typeof section !== 'object' || Array.isArray(section)) return;
@@ -56,10 +60,13 @@ export function parsePackageJson(rawInput, { maxDeps = CONFIG.maxDepsPerScan } =
       const cleanName = String(name).trim();
       if (!cleanName || !VALID_PKG_NAME_RE.test(cleanName)) continue;
       if (depMap.has(cleanName)) continue; // runtime wins over development
+      const rawSpec = typeof version === 'string' ? version.trim() : '';
+      const nonRegistry = isNonRegistrySpec(rawSpec);
       depMap.set(cleanName, {
         name: cleanName,
-        version: typeof version === 'string' ? version.trim() : '',
+        version: nonRegistry ? NON_REGISTRY_VERSION_LABEL : sanitizeDeclaredVersion(rawSpec),
         type,
+        nonRegistry,
       });
     }
   };
@@ -78,10 +85,19 @@ export function parsePackageJson(rawInput, { maxDeps = CONFIG.maxDepsPerScan } =
   const skipped = [];
 
   for (const dep of all) {
-    if (isNonRegistrySpec(dep.version)) {
-      skipped.push({ ...dep, reason: 'non_registry_spec' });
+    if (dep.nonRegistry) {
+      skipped.push({
+        name: dep.name,
+        version: NON_REGISTRY_VERSION_LABEL,
+        type: dep.type,
+        reason: 'non_registry_spec',
+      });
     } else {
-      toFetch.push(dep);
+      toFetch.push({
+        name: dep.name,
+        version: dep.version,
+        type: dep.type,
+      });
     }
   }
 
