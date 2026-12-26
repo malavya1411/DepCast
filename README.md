@@ -124,7 +124,7 @@ DepCast/
 
 | Layer | Technology | Notes |
 |---|---|---|
-| **Frontend** | React 18, Vite 6, Tailwind CSS 3 (JavaScript only) | No TypeScript; zero Supabase keys in client code |
+| **Frontend** | React 18, Vite 6, Tailwind CSS 3 (JavaScript only) | No TypeScript; system font stacks; Supabase URL + anon key for GitHub OAuth sign-in only (no service key) |
 | **Routing & Data** | React Router 7 (`7.18.8`), TanStack Query 5 | Progressive polling backoff on running scans |
 | **Charts** | Recharts 2 | 12-quarter stable releases bar chart (**no downloads chart**) |
 | **Backend** | Node.js `v24.x` (`v24.14.1` tested), Express | `express-rate-limit` with configurable `TRUST_PROXY` |
@@ -294,13 +294,14 @@ The server scorer ([`server/src/model/scorer.js`](server/src/model/scorer.js)) u
 
 [`server/src/db/schema.sql`](server/src/db/schema.sql) defines 6 tables:
 - **P0 server-only tables:** `packages`, `snapshots`, `scans`
-- **P1 placeholders (not yet wired):** `projects`, `project_dependencies`, `alerts`
+- **P1 saved-project tables:** `projects`, `project_dependencies`, `project_history`, `alerts`
 
 Security posture:
-- **Row Level Security (RLS)** is enabled on **all 6 tables**.
-- Explicit `REVOKE ALL ... FROM anon, authenticated` on all 6 tables; explicit `GRANT SELECT, INSERT, UPDATE, DELETE ... TO service_role`.
-- Verified live against Supabase: the `anon` key receives PostgreSQL error `42501` (`insufficient_privilege`) on both `SELECT` and `INSERT` for every table.
-- **`SUPABASE_SERVICE_ROLE_KEY` stays server-side only.** The frontend contains zero Supabase keys and talks exclusively to the Express API.
+- **Row Level Security (RLS)** is enabled on all tables.
+- Explicit `REVOKE ALL ... FROM anon, authenticated`; explicit grants to `service_role` only.
+- Express verifies the user's Supabase JWT on every project route and filters reads/deletes by the verified user ID (`service_role` bypasses RLS).
+- **`SUPABASE_SERVICE_ROLE_KEY` stays server-side only.** The frontend uses only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (lazy-loaded `@supabase/supabase-js`) for optional GitHub sign-in; all project data goes through Express.
+- Non-registry dependency versions (`git+`, `http(s):`, `file:`, `link:`, `workspace:`, etc.) are redacted to `"non-registry"` via a `semver` allowlist before storage.
 - **No secrets in git history:** audited all commits and tracked files for `.env`, JWTs (`eyJ...`), `sb_secret_`, and database connection strings.
 
 ---
@@ -356,7 +357,7 @@ python3 -m pip install -r ml/requirements.txt
 python3 -m unittest discover -s ml -p "test_*.py" -v
 ```
 
-Current status: **30 / 30 Node tests passing**, **7 / 7 Python tests passing**, **`0` npm audit vulnerabilities** on both server and client.
+Current status: **42 / 42 Node tests passing**, **7 / 7 Python tests passing**, **`0` npm audit vulnerabilities** on both server and client.
 
 ---
 
@@ -370,7 +371,7 @@ Current status: **30 / 30 Node tests passing**, **7 / 7 Python tests passing**, 
 - **React Client → Vercel (Hobby):**
   - Root directory: `client` (uses [`client/vercel.json`](client/vercel.json) SPA rewrite so refreshing `/scan/:id`, `/package/@babel%2Fcore`, or `/method` never 404s)
   - Build: `npm run build` · Output: `dist`
-  - Env vars: `VITE_API_BASE_URL=https://<your-render-api>.onrender.com` (no trailing slash; **no** Supabase keys)
+  - Env vars: `VITE_API_BASE_URL=https://<your-render-api>.onrender.com` (no trailing slash), plus `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for optional GitHub sign-in (**never** the service role key).
 - **Database → Supabase (Free):**
   - 500 MB DB limit; pauses after **7 days of inactivity** (manually resumable in dashboard).
 - **Verify `TRUST_PROXY` after deploy:** send `POST /api/scan` from two different real IPs (e.g. Wi-Fi vs mobile data) and confirm each receives its own `RateLimit-Remaining` header starting at `19`. If they share a counter, try `TRUST_PROXY=2`.
@@ -391,10 +392,11 @@ Current status: **30 / 30 Node tests passing**, **7 / 7 Python tests passing**, 
 
 ## Roadmap
 
-- **P0 (complete):** Home, Results, Package detail, Method, 404, Express API, ONNX serving, Supabase caching & RLS, rate limiting, deployment prep.
-- **P1 (planned next):**
-  - **F6:** GitHub sign-in via Supabase Auth & save projects (`p1-auth` branch)
-  - **F7:** Weekly re-score & "changed since last week" diff
-  - **F8:** Weekly email digest alerts with unsubscribe
-  - **F9:** "Finished or abandoned?" label check on 100 hand-labelled packages
-  - **F10:** GitHub issue signals (ship only if they improve held-out evaluation)
+- **P0 (complete):** Home, Results, Package detail, Method, 404, Express API, ONNX serving (`lgbm-no-dl-v1`), Supabase caching & RLS, rate limiting, `semver` version allowlist, weekly expired-scan cleanup workflow, deployment live on Render + Vercel.
+- **UI revamp (complete):** Developer-tool design system (`ui-revamp`): pure system fonts (no external requests), >= 4.5:1 contrast across all surfaces, non-green `Lower risk` badges (green reserved for success messages), `aria-pressed` filter buttons, `aria-hidden` decorative markers, `390px` responsive stacked cards, shared `Button`, `Notice`, `PageHeader`, `StatePanel`, `StatusBadge`, and `Layout` components.
+- **P1:**
+  - **F6 (complete):** GitHub sign-in via Supabase Auth (no repo access) & save projects (`/login`, `/projects`, `/projects/:id`, atomic `save_project_with_deps` RPC, 20-project cap, duplicate-save guard, survives 30-day scan expiry).
+  - **F7 (complete):** Weekly re-score GitHub Actions job (`server/src/jobs/rescoreProjects.js`), `"Changed since last check"` diff (`unavailable → scored` shown as `"Now checked: <status>"`), and risk history chart (`project_history`).
+  - **F8 (not built):** Weekly email digest alerts with unsubscribe.
+  - **F9 (inconclusive):** `"Finished or neglected?"` hint check — labelling of `ml/f9-dev.csv` was not completed, no rule was built or evaluated (`p1-f9` branch intentionally left unmerged).
+  - **F10 (not built):** GitHub issue signals.

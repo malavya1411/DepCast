@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import Button from '../components/Button.jsx';
+import Notice from '../components/Notice.jsx';
 import { consumePostLoginNext, useAuth } from '../context/AuthContext.jsx';
 import { sanitizeNextPath } from '../utils/authRedirect.js';
 
@@ -31,41 +33,44 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 space-y-5">
-      <div className="space-y-2 text-center">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Sign in to DepCast</h1>
-        <p className="text-sm text-slate-600">
+    <div className="mx-auto max-w-md space-y-5 rounded-lg border border-dc-border bg-white p-6 sm:p-7">
+      <div className="space-y-1.5 text-center">
+        <h1 className="text-2xl font-semibold tracking-tight text-dc-ink">Sign in to DepCast</h1>
+        <p className="text-sm leading-relaxed text-dc-ink-secondary">
           Save scans as projects so they stay available after anonymous scan links expire in 30 days.
         </p>
       </div>
 
       {!isAuthConfigured ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900">
+        <Notice tone="warning">
           GitHub sign-in is not configured in this environment yet. You can still run anonymous scans without signing in.
-        </div>
+        </Notice>
       ) : (
-        <button
+        <Button
           type="button"
+          variant="primary"
+          size="lg"
           onClick={handleSignIn}
           disabled={busy || loading}
-          className="inline-flex w-full items-center justify-center rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+          className="w-full"
         >
           {busy ? 'Redirecting to GitHub…' : 'Continue with GitHub'}
-        </button>
+        </Button>
       )}
 
       {error && (
-        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm text-rose-800">
-          {error}
-        </div>
+        <Notice tone="error">{error}</Notice>
       )}
 
-      <p className="text-xs text-slate-500">
-        DepCast requests <strong>no repository access</strong>. Signing in stores only your email and basic GitHub profile.
+      <p className="text-xs leading-relaxed text-dc-ink-muted">
+        DepCast requests <strong className="font-semibold text-dc-ink">no repository access</strong>. Signing in stores only your email and basic GitHub profile.
       </p>
 
-      <div className="text-center">
-        <Link to="/" className="text-sm font-medium text-slate-600 underline underline-offset-2 hover:text-slate-900">
+      <div className="border-t border-dc-border pt-4 text-center">
+        <Link
+          to="/"
+          className="rounded-sm text-sm font-medium text-dc-ink-secondary underline underline-offset-2 hover:text-dc-ink"
+        >
           Continue without signing in
         </Link>
       </div>
