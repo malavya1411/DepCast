@@ -24,7 +24,9 @@ test('shared/features.js matches committed real packument fixtures (fresh-clone 
 });
 
 test('shared/features.js produces exact same 8 features as dataset.csv from full packuments (when local cache exists)', async () => {
-  const hasFull = await access(DATASET_PATH).then(() => true, () => false);
+  const rawDir = path.join(REPO_ROOT, 'ml/raw');
+  const hasFull = (await access(DATASET_PATH).then(() => true, () => false))
+    && (await access(rawDir).then(() => true, () => false));
   if (!hasFull) return;
 
   const csvText = await readFile(DATASET_PATH, 'utf8');
