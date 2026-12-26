@@ -1,7 +1,16 @@
 import React from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
 
 export default function Layout({ children }) {
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleSignOut() {
+    await signOut();
+    navigate('/');
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -12,7 +21,7 @@ export default function Layout({ children }) {
             </span>
             <span>DepCast</span>
           </Link>
-          <nav className="flex items-center gap-5 text-sm font-medium text-slate-600" aria-label="Primary">
+          <nav className="flex items-center gap-4 text-sm font-medium text-slate-600 sm:gap-5" aria-label="Primary">
             <NavLink
               to="/"
               end
@@ -26,9 +35,30 @@ export default function Layout({ children }) {
             >
               Method
             </NavLink>
-            <span className="hidden text-xs text-slate-400 sm:inline" title="Saved projects arrive in P1">
-              Sign in (soon)
-            </span>
+            {user ? (
+              <>
+                <NavLink
+                  to="/projects"
+                  className={({ isActive }) => (isActive ? 'text-slate-900' : 'hover:text-slate-900')}
+                >
+                  My projects
+                </NavLink>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="text-slate-500 hover:text-slate-900"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <NavLink
+                to="/login"
+                className={({ isActive }) => (isActive ? 'text-slate-900' : 'hover:text-slate-900')}
+              >
+                Sign in
+              </NavLink>
+            )}
           </nav>
         </div>
       </header>

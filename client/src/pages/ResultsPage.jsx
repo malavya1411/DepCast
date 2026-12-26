@@ -1,8 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { fetchScan } from '../api/depcastApi.js';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { fetchScan, saveProject } from '../api/depcastApi.js';
 import StatusBadge from '../components/StatusBadge.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import methodReport from '../data/method-report.json';
 import { useSlowLoading } from '../hooks/useSlowLoading.js';
 import { buildScanCsv, downloadCsv } from '../utils/exportCsv.js';
@@ -10,11 +11,22 @@ import { filterResults, hasLowerRiskManySignals, LOWER_RISK_MANY_SIGNALS_NOTE, n
 
 export default function ResultsPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { user, accessToken } = useAuth();
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [wakingUp, setWakingUp] = useState(false);
+  const [showSaveForm, setShowSaveForm] = useState(false);
+  const [projectName, setProjectName] = useState('');
   const pollCountRef = useRef(0);
+
+  const saveMutation = useMutation({
+    mutationFn: name => saveProject({ name, scanId: id, accessToken }),
+    onSuccess: res => {
+      navigate(`/projects/${encodeURIComponent(res.project.id)}`);
+    },
+  });
 
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: ['scan', id],
@@ -125,6 +137,21 @@ export default function ResultsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {!inProgress && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!user) {
+                  navigate(`/login?next=${encodeURIComponent(`/scan/${id}`)}`);
+                  return;
+                }
+                setShowSaveForm(prev => !prev);
+              }}
+              className="rounded-lg border border-slate-400 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 hover:border-slate-900 hover:bg-slate-50"
+            >
+              Save project
+            </button>
+          )}
           <button
             type="button"
             onClick={handleExportCsv}
@@ -141,6 +168,38 @@ export default function ResultsPage() {
           </Link>
         </div>
       </div>
+
+      {showSaveForm && user && !inProgress && (
+        <form
+          onSubmit={e => {
+            e.preventDefault();
+            if (!projectName.trim() || saveMutation.isPending) return;
+            saveMutation.mutate(projectName.trim());
+          }}
+          className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center"
+        >
+          <input
+            type="text"
+            value={projectName}
+            onChange={e => setProjectName(e.target.value)}
+            maxLength={80}
+            placeholder="Project name (e.g. my-web-app)"
+            aria-label="Project name"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none sm:max-w-xs"
+            required
+          />
+          <button
+            type="submit"
+            disabled={saveMutation.isPending || !projectName.trim()}
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+          >
+            {saveMutation.isPending ? 'Saving…' : 'Confirm save'}
+          </button>
+          {saveMutation.error && (
+            <span className="text-xs text-rose-700">{saveMutation.error.message}</span>
+          )}
+        </form>
+      )}
 
       <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 sm:text-sm">
         <strong>Shareable link:</strong> Anyone with this scan URL can view these results. Results expire after 30 days.

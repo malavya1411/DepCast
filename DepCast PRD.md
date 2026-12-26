@@ -85,7 +85,7 @@ The `:id` is a long random value, because anyone with the link can see the resul
 - Name, description, links to npm and the repository
 - Status and the date it was scored
 - Up to 3 signals, such as "No release for 14 months"
-- Charts: releases per quarter; monthly downloads
+- Chart: releases per quarter (no downloads chart in v1)
 - Publishers over the last 24 months (count only)
 - Line: "This is a warning to check, not a verdict."
 
@@ -107,7 +107,7 @@ The `:id` is a long random value, because anyone with the link can see the resul
 - Known limitations
 
 ### 7.7 Sign in `/login` (P1)
-- Email magic link through Supabase Auth
+- GitHub sign-in through Supabase Auth, requesting no repository access. Stores email and basic GitHub profile only.
 
 ### 7.8 Not found `*`
 - Short message and a link home
@@ -185,7 +185,7 @@ Result item:
 - **Release gate:** use LightGBM only if it beats the baseline on PR-AUC and precision at top 10%. Otherwise ship the baseline and say so on the Method page.
 - **Swappable scorer:** the API calls one `score(features)` function, so rule and model are interchangeable.
 - **Signals:** ONNX returns a score, not reasons. In v1, signals are fixed rules on feature values and must be labelled "signals", not "why the model decided".
-- **Current state:** on a small trial sample (69 packages), LightGBM scored PR-AUC 0.459 and the baseline 0.497. The gate is not yet passed.
+- **Current state:** `model_no_downloads` (`lgbm-no-dl-v1`) is shipped and passed the release gate on the held-out `2024` test set (PR-AUC `0.7753` / P@10% `0.8714` vs baseline `0.7447` / `0.8133`). `model_with_downloads` was the locked `2022` winner; `model_no_downloads` was shipped for serving reliability.
 
 ## 13. Other requirements
 
@@ -223,6 +223,6 @@ Result item:
 
 ## 17. Open questions
 
-1. What minimum download level defines the training population?
-2. Should results be deleted after 30 days?
+1. Training popularity floor: resolved at 1,000 downloads in the preceding 90 days (not checked live).
+2. Scan expiry: resolved — scan results expire and are deleted after 30 days.
 3. Are email alerts needed, or is the in-app change list enough?

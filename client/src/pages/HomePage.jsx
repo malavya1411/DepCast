@@ -177,6 +177,7 @@ export default function HomePage() {
           <li>Maximum 200 KB file and 200 direct dependencies per scan (no silent truncation).</li>
           <li>The 1,000-download training floor is <strong>not</strong> checked during live scans.</li>
           <li>Anyone with a scan link can view its results. Scan results expire and are deleted after 30 days.</li>
+          <li>Optional GitHub sign-in requests no repository access and stores only your email and basic GitHub profile.</li>
         </ul>
       </section>
     </div>
