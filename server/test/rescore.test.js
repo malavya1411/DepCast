@@ -240,3 +240,52 @@ test('runRescoreJob: DB error on one project logs ID, skips it, and continues up
   assert.equal(okDetail.lastCheckAt, '2026-12-26T04:00:00.000Z');
   assert.equal(okDetail.dependencies[0].status, 'low');
 });
+
+test('detectDependencyChanges: unavailable -> scored skips new_stable_release; genuine first release records it', () => {
+  // Case 1: previously unavailable (no earlier release stored) -> now scored
+  const fromUnavailable = detectDependencyChanges(
+    {
+      package: 'revived',
+      last_status: 'unavailable',
+      last_risk_label: 'Unavailable',
+      last_release: null,
+      last_deprecated: false,
+      last_model_version: 'lgbm-no-dl-v1',
+    },
+    {
+      package: 'revived',
+      last_status: 'low',
+      last_risk_label: 'Lower risk',
+      last_release: '2026-12-01',
+      last_deprecated: false,
+      last_model_version: 'lgbm-no-dl-v1',
+    }
+  );
+  assert.equal(fromUnavailable.length, 1);
+  assert.equal(fromUnavailable[0].change_type, 'status_change');
+  assert.ok(!fromUnavailable.some(c => c.change_type === 'new_stable_release'));
+
+  // Case 2: previously checked successfully with no stable release yet -> genuine first release
+  const firstRelease = detectDependencyChanges(
+    {
+      package: 'brand-new',
+      last_status: 'no_release_before_cutoff',
+      last_risk_label: 'No stable release yet',
+      last_release: null,
+      last_deprecated: false,
+      last_model_version: 'lgbm-no-dl-v1',
+    },
+    {
+      package: 'brand-new',
+      last_status: 'too_new',
+      last_risk_label: 'Too new',
+      last_release: '2026-12-20',
+      last_deprecated: false,
+      last_model_version: 'lgbm-no-dl-v1',
+    }
+  );
+  const relChange = firstRelease.find(c => c.change_type === 'new_stable_release');
+  assert.ok(relChange, 'Expected genuine first release to record new_stable_release');
+  assert.equal(relChange.old_value, 'none');
+  assert.equal(relChange.new_value, '2026-12-20');
+});

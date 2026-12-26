@@ -45,14 +45,20 @@ export function detectDependencyChanges(prev, next) {
     });
   }
 
-  // 2. New stable release
-  if (next.last_release && prev.last_release && next.last_release > prev.last_release) {
+  // 2. New stable release (skip when old status was "unavailable" so recovering from
+  //    missing metadata is not reported as a new release; still record a genuine first
+  //    stable release for a package that was previously checked successfully).
+  if (
+    prev.last_status !== 'unavailable'
+    && next.last_release
+    && (!prev.last_release || next.last_release > prev.last_release)
+  ) {
     changes.push({
       package: prev.package,
       change_type: 'new_stable_release',
       old_status: oldStatus,
       new_status: newStatus,
-      old_value: prev.last_release,
+      old_value: prev.last_release || 'none',
       new_value: next.last_release,
       old_model_version: oldModel,
       new_model_version: newModel,
