@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
 import { deleteProject, fetchProject } from '../api/depcastApi.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -71,6 +72,8 @@ export default function ProjectDetailPage() {
 
   const project = data.project;
   const orderedDeps = sortScanResults(project.dependencies || []);
+  const changes = project.changes || [];
+  const history = project.history || [];
 
   function handleDelete() {
     if (!window.confirm(`Delete saved project "${project.name}"?`)) return;
@@ -86,7 +89,12 @@ export default function ProjectDetailPage() {
           </Link>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{project.name}</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Saved {project.lastScanAt ? project.lastScanAt.slice(0, 10) : '—'} · {project.dependencyCount} direct dependencies
+            {project.lastCheckAt ? (
+              <>Last successful check: <strong className="font-mono text-slate-800">{project.lastCheckAt.slice(0, 10)}</strong></>
+            ) : (
+              <>Not re-checked yet — saved from scan on <strong className="font-mono text-slate-800">{project.lastScanAt ? project.lastScanAt.slice(0, 10) : '—'}</strong></>
+            )}{' '}
+            · {project.dependencyCount} direct dependencies
           </p>
         </div>
         <button
@@ -98,6 +106,65 @@ export default function ProjectDetailPage() {
           {deleteMutation.isPending ? 'Deleting…' : 'Delete project'}
         </button>
       </div>
+
+      {project.lastCheckFailedCount > 0 && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {project.lastCheckFailedCount} {project.lastCheckFailedCount === 1 ? 'dependency' : 'dependencies'} could not be checked during the latest run; previous results were kept.
+        </div>
+      )}
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+        <h2 className="text-base font-semibold text-slate-900">Changed since last check</h2>
+        {changes.length === 0 ? (
+          <p className="text-sm text-slate-600">No changes since the last check.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100 text-sm">
+            {changes.map(c => (
+              <li key={`${c.package}-${c.changeType}`} className="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="font-medium text-slate-900">
+                  <Link to={packageDetailPath(c.package)} className="underline decoration-slate-300 underline-offset-2 hover:decoration-slate-900">
+                    {c.package}
+                  </Link>
+                  {c.isModelChange && (
+                    <span className="ml-2 rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-800">
+                      Model updated ({c.oldModelVersion} → {c.newModelVersion})
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs text-slate-600">
+                  {c.changeType === 'status_change' && `Status: ${c.oldValue} → ${c.newValue}`}
+                  {c.changeType === 'new_stable_release' && `New stable release: ${c.oldValue} → ${c.newValue}`}
+                  {c.changeType === 'new_deprecation' && 'Newly marked deprecated on npm'}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {history.length > 0 && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Risk history</h2>
+            <p className="text-xs text-slate-500">Dependency counts by status, starting from the first saved result.</p>
+          </div>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={history} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#475569' }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#475569' }} />
+                <Tooltip />
+                <Legend wrapperStyle={{ fontSize: '12px' }} />
+                <Bar dataKey="high" name="High risk" stackId="a" fill="#be123c" />
+                <Bar dataKey="medium" name="Medium risk" stackId="a" fill="#d97706" />
+                <Bar dataKey="alreadyQuiet" name="Already quiet" stackId="a" fill="#475569" />
+                <Bar dataKey="low" name="Lower risk" stackId="a" fill="#059669" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+      )}
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
         <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
