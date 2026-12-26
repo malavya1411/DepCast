@@ -1,20 +1,29 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import StatePanel from '../components/StatePanel.jsx';
 
 export default function NotFoundPage() {
   return (
-    <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-10 text-center space-y-4 shadow-sm">
-      <p className="text-sm font-semibold text-slate-400">404</p>
-      <h1 className="text-2xl font-bold text-slate-900">Page not found</h1>
-      <p className="text-sm text-slate-600">
-        That page does not exist. Head back to scan a <code className="font-mono">package.json</code>.
-      </p>
-      <Link
-        to="/"
-        className="inline-block rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
-      >
-        Back home
-      </Link>
-    </div>
+    <StatePanel
+      eyebrow="HTTP 404"
+      title="Page not found"
+      message="That page does not exist. Head back to scan a package.json or read how DepCast works."
+      actions={
+        <>
+          <Link
+            to="/"
+            className="inline-flex min-h-[40px] items-center justify-center rounded-md border border-dc-action bg-dc-action px-4 py-2 text-sm font-medium text-white hover:bg-dc-action-hover"
+          >
+            Back home
+          </Link>
+          <Link
+            to="/method"
+            className="inline-flex min-h-[40px] items-center justify-center rounded-md border border-dc-border-strong bg-white px-4 py-2 text-sm font-medium text-dc-ink hover:border-dc-action hover:bg-dc-subtle"
+          >
+            Method &amp; accuracy
+          </Link>
+        </>
+      }
+    />
   );
 }

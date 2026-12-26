@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { fetchPackageDetail } from '../api/depcastApi.js';
+import Notice from '../components/Notice.jsx';
+import StatePanel from '../components/StatePanel.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import { useSlowLoading } from '../hooks/useSlowLoading.js';
 import { hasLowerRiskManySignals, LOWER_RISK_MANY_SIGNALS_NOTE } from '../utils/results.js';
@@ -34,77 +36,104 @@ export default function PackageDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
-        <p>Loading package metadata for <code className="font-mono">{decodedName}</code>…</p>
-        {isSlow && (
-          <p className="mt-2 text-xs text-sky-800">
-            The server is waking up (free hosting sleeps after inactivity). This can take 30–60 seconds…
-          </p>
-        )}
-      </div>
+      <StatePanel
+        eyebrow={isSlow ? 'Waking server' : 'Loading'}
+        title={isSlow ? 'Server is waking up…' : 'Loading package metadata…'}
+        message={
+          isSlow
+            ? 'Free hosting sleeps after inactivity. This can take 30–60 seconds…'
+            : `Fetching registry metadata for ${decodedName}.`
+        }
+        tone={isSlow ? 'info' : 'neutral'}
+        role="status"
+      />
     );
   }
 
   if (error || !data) {
     return (
-      <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-4">
-        <h1 className="text-xl font-bold text-slate-900">Package unavailable</h1>
-        <p className="text-sm text-slate-600">
-          {error?.message || 'Could not load metadata for this package from the public npm registry.'}
-        </p>
-        <Link to="/" className="inline-block rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
-          Back to Scan
-        </Link>
-      </div>
+      <StatePanel
+        eyebrow={error?.status === 404 ? 'HTTP 404 · Not found' : 'Error'}
+        title="Package unavailable"
+        message={error?.message || 'Could not load metadata for this package from the public npm registry.'}
+        tone="error"
+        role="alert"
+        actions={
+          <Link
+            to="/"
+            className="inline-flex min-h-[40px] items-center justify-center rounded-md border border-dc-action bg-dc-action px-4 py-2 text-sm font-medium text-white hover:bg-dc-action-hover"
+          >
+            Back to Scan
+          </Link>
+        }
+      />
     );
   }
 
   const repoHref = formatRepoUrl(data.repositoryUrl);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="space-y-1">
-            <h1 className="break-all text-2xl font-bold tracking-tight text-slate-900">{data.name}</h1>
-            {data.description && <p className="text-sm text-slate-600">{data.description}</p>}
+    <div className="mx-auto max-w-4xl space-y-5">
+      <div className="overflow-hidden rounded-lg border border-dc-border bg-white">
+        <div className="space-y-4 p-4 sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0 space-y-1.5">
+              <h1 className="break-all font-mono text-xl font-semibold tracking-tight text-dc-ink sm:text-2xl">
+                {data.name}
+              </h1>
+              {data.description && (
+                <p className="text-sm leading-relaxed text-dc-ink-secondary">{data.description}</p>
+              )}
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <StatusBadge status={data.status} label={data.riskLabel} />
+              {data.deprecated && (
+                <span className="rounded border border-rose-300 bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-900">
+                  Deprecated
+                </span>
+              )}
+              {data.scopedLessTested && (
+                <span className="rounded border border-indigo-300 bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-900">
+                  Less tested
+                </span>
+              )}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={data.status} label={data.riskLabel} />
-            {data.deprecated && (
-              <span className="rounded-full border border-rose-200 bg-rose-100 px-2.5 py-0.5 text-xs font-medium text-rose-800">
-                Deprecated
-              </span>
-            )}
-            {data.scopedLessTested && (
-              <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-800">
-                Less tested
-              </span>
-            )}
-          </div>
-        </div>
 
-        {data.scopedLessTested && (
-          <div className="rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs text-indigo-900">
-            Scoped-package scores are less tested. The training dataset used unscoped packages only; scoped packages were evaluated separately on a small sample (n=60).
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-600">
-          <span>Scored: <strong className="font-mono text-slate-800">{data.scoredAt}</strong></span>
-          <span>Model: <strong className="font-mono text-slate-800">{data.modelVersion}</strong></span>
-          <span>Last stable release: <strong className="font-mono text-slate-800">{data.lastRelease || '—'}</strong></span>
-          {typeof data.publishers24m === 'number' && (
-            <span>Publishers (last 24 months): <strong className="text-slate-800">{data.publishers24m}</strong></span>
+          {data.scopedLessTested && (
+            <Notice tone="info">
+              Scoped-package scores are less tested. The training dataset used unscoped packages only; scoped packages were evaluated separately on a small sample (n=60).
+            </Notice>
           )}
+
+          <dl className="grid grid-cols-2 gap-3 border-t border-dc-border pt-4 text-xs sm:grid-cols-4">
+            <div>
+              <dt className="text-dc-ink-muted">Scored</dt>
+              <dd className="mt-0.5 font-mono font-medium text-dc-ink tabular-nums">{data.scoredAt}</dd>
+            </div>
+            <div>
+              <dt className="text-dc-ink-muted">Model</dt>
+              <dd className="mt-0.5 font-mono font-medium text-dc-ink">{data.modelVersion}</dd>
+            </div>
+            <div>
+              <dt className="text-dc-ink-muted">Last stable release</dt>
+              <dd className="mt-0.5 font-mono font-medium text-dc-ink tabular-nums">{data.lastRelease || '—'}</dd>
+            </div>
+            {typeof data.publishers24m === 'number' && (
+              <div>
+                <dt className="text-dc-ink-muted">Publishers (24m)</dt>
+                <dd className="mt-0.5 font-mono font-medium text-dc-ink tabular-nums">{data.publishers24m}</dd>
+              </div>
+            )}
+          </dl>
         </div>
 
-        <div className="flex flex-wrap gap-3 text-sm">
+        <div className="flex flex-wrap items-center gap-4 border-t border-dc-border bg-dc-subtle px-4 py-2.5 text-sm sm:px-5">
           <a
             href={data.npmUrl}
             target="_blank"
             rel="noreferrer"
-            className="font-medium text-slate-700 underline underline-offset-2 hover:text-slate-900"
+            className="rounded-sm font-medium text-dc-ink underline underline-offset-2 hover:text-dc-action"
           >
             View on npm
           </a>
@@ -113,7 +142,7 @@ export default function PackageDetailPage() {
               href={repoHref}
               target="_blank"
               rel="noreferrer"
-              className="font-medium text-slate-700 underline underline-offset-2 hover:text-slate-900"
+              className="rounded-sm font-medium text-dc-ink underline underline-offset-2 hover:text-dc-action"
             >
               Repository
             </a>
@@ -121,53 +150,57 @@ export default function PackageDetailPage() {
         </div>
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 space-y-3">
-        <h2 className="text-base font-semibold text-slate-900">Warning signals</h2>
-        <p className="text-xs text-slate-500">
-          Fixed rule-based checks on release history — not reasons behind the ML model&apos;s internal decision.
-        </p>
+      <section className="space-y-3 rounded-lg border border-dc-border bg-white p-4 sm:p-5">
+        <div>
+          <h2 className="text-base font-semibold text-dc-ink">Warning signals</h2>
+          <p className="mt-0.5 text-xs text-dc-ink-muted">
+            Fixed rule-based checks on release history — not reasons behind the ML model&apos;s internal decision.
+          </p>
+        </div>
         {data.warningSignals?.length > 0 ? (
           <ul className="space-y-2">
             {data.warningSignals.map(sig => (
               <li
                 key={sig}
-                className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-sm text-amber-900"
+                className="rounded-md border border-amber-300 border-l-4 border-l-amber-800 bg-amber-50 px-3.5 py-2 text-sm text-amber-950"
               >
                 {sig}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700">
+          <Notice tone="neutral">
             No warning signals were triggered. This does not mean the package is guaranteed to remain maintained.
-          </p>
+          </Notice>
         )}
         {hasLowerRiskManySignals(data) && (
-          <p className="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-sm font-medium text-amber-950">
+          <Notice tone="warning" className="font-medium">
             {LOWER_RISK_MANY_SIGNALS_NOTE}
-          </p>
+          </Notice>
         )}
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 space-y-3">
+      <section className="space-y-3 rounded-lg border border-dc-border bg-white p-4 sm:p-5">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Stable releases per quarter</h2>
-          <p className="text-xs text-slate-500">Last 12 quarters, using semver versions without prerelease tags.</p>
+          <h2 className="text-base font-semibold text-dc-ink">Stable releases per quarter</h2>
+          <p className="mt-0.5 text-xs text-dc-ink-muted">
+            Last 12 quarters, using semver versions without prerelease tags.
+          </p>
         </div>
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data.releasesPerQuarter || []} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="quarter" tick={{ fontSize: 11, fill: '#475569' }} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#475569' }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#D1D5DB" />
+              <XAxis dataKey="quarter" tick={{ fontSize: 11, fill: '#374151' }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#374151' }} />
               <Tooltip />
-              <Bar dataKey="count" name="Stable releases" fill="#0f172a" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="count" name="Stable releases" fill="#0F172A" radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </section>
 
-      <p className="text-center text-sm font-medium text-slate-600">
+      <p className="text-center text-sm font-medium text-dc-ink-secondary">
         {data.note || 'This is a warning to check, not a verdict.'}
       </p>
     </div>
