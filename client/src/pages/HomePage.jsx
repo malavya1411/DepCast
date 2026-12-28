@@ -88,8 +88,6 @@ export default function HomePage() {
     setClientError('');
     setFileName('sample-package.json');
     setText(JSON.stringify(SAMPLE_PACKAGE_JSON, null, 2));
-    // Runs a REAL scan against the live API.
-    submitParsed(SAMPLE_PACKAGE_JSON);
   }
 
   const serverError = scanMutation.error
