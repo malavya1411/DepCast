@@ -263,38 +263,38 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.22fr)] lg:items-start lg:gap-10">
-        {/* Left column: clear headline + how a scan works */}
-        <div className="space-y-6 lg:pt-2">
-          <section className="space-y-3">
-            <h1 className="text-3xl font-semibold tracking-tight text-dc-ink sm:text-[34px] sm:leading-tight">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] lg:items-stretch lg:gap-7">
+        {/* Left column (~30%): compact headline + how a scan works */}
+        <div className="flex flex-col gap-4">
+          <section className="space-y-2">
+            <h1 className="text-2xl font-semibold tracking-tight text-dc-ink sm:text-[28px] sm:leading-tight">
               Which of your dependencies may go quiet?
             </h1>
-            <p className="text-sm leading-relaxed text-dc-ink-secondary sm:text-[15px]">
-              Upload or paste{' '}
-              <code className="rounded bg-dc-subtle px-1.5 py-0.5 font-mono text-[13px] text-dc-ink">
+            <p className="text-xs leading-relaxed text-dc-ink-secondary sm:text-sm">
+              Upload, paste, or load a public GitHub{' '}
+              <code className="rounded bg-dc-subtle px-1 py-0.5 font-mono text-xs text-dc-ink">
                 package.json
               </code>{' '}
-              — or load one from a public GitHub repo — to rank direct npm dependencies by the risk of publishing no stable release in the next 24 months.
+              to rank direct npm dependencies by 24-month release risk.
             </p>
           </section>
 
-          <section className="rounded-lg border border-dc-border bg-white/95 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:p-5">
-            <h2 className="mb-3.5 text-xs font-semibold uppercase tracking-wide text-dc-ink-secondary">
+          <section className="flex flex-1 flex-col rounded-lg border border-dc-border bg-white/95 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-dc-ink-secondary">
               How a scan works
             </h2>
-            <ol className="space-y-4">
+            <ol className="space-y-3">
               {SCAN_STEPS.map(step => (
-                <li key={step.num} className="flex gap-3">
+                <li key={step.num} className="flex gap-2.5">
                   <span
                     aria-hidden="true"
-                    className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-dc-border bg-dc-subtle font-mono text-[11px] font-semibold text-dc-ink"
+                    className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-dc-border bg-dc-subtle font-mono text-[10px] font-semibold text-dc-ink"
                   >
                     {step.num}
                   </span>
                   <div className="min-w-0 space-y-0.5">
-                    <div className="text-sm font-semibold text-dc-ink">{step.title}</div>
-                    <p className="text-xs leading-relaxed text-dc-ink-secondary sm:text-[13px]">
+                    <div className="text-xs font-semibold text-dc-ink sm:text-[13px]">{step.title}</div>
+                    <p className="text-xs leading-relaxed text-dc-ink-secondary">
                       {step.desc}
                     </p>
                   </div>
@@ -302,9 +302,9 @@ export default function HomePage() {
               ))}
             </ol>
 
-            <div className="mt-5 border-t border-dc-border pt-4 space-y-2.5">
-              <div className="text-xs font-semibold uppercase tracking-wide text-dc-ink-secondary">
-                Risk bands shown in results
+            <div className="mt-auto border-t border-dc-border pt-3.5 space-y-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-dc-ink-secondary">
+                Risk bands
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <StatusBadge status="high" />
@@ -312,23 +312,23 @@ export default function HomePage() {
                 <StatusBadge status="low" />
                 <StatusBadge status="already_quiet" />
               </div>
-              <p className="text-xs text-dc-ink-muted">
-                Lower risk does not mean safe, and quiet packages can still be finished utilities.{' '}
+              <p className="text-xs leading-relaxed text-dc-ink-muted">
+                Lower risk does not mean safe.{' '}
                 <Link
                   to="/method"
                   className="rounded-sm font-medium text-dc-ink underline underline-offset-2 hover:text-dc-action"
                 >
-                  Read Method &amp; 2024 accuracy
+                  Method &amp; 2024 accuracy
                 </Link>
               </p>
             </div>
           </section>
         </div>
 
-        {/* Right column: focused scan card */}
+        {/* Right column (~70%): larger focused scan card */}
         <form
           onSubmit={handleSubmit}
-          className="overflow-hidden rounded-lg border border-dc-border bg-white shadow-[0_2px_12px_-3px_rgba(15,23,42,0.08),0_1px_2px_rgba(15,23,42,0.04)]"
+          className="flex h-full flex-col overflow-hidden rounded-lg border border-dc-border bg-white shadow-[0_2px_12px_-3px_rgba(15,23,42,0.08),0_1px_2px_rgba(15,23,42,0.04)]"
         >
           <div
             onDragOver={e => {
@@ -371,7 +371,7 @@ export default function HomePage() {
             </Button>
           </div>
 
-          <div className="space-y-4 p-4 sm:p-5">
+          <div className="flex flex-1 flex-col space-y-4 p-4 sm:p-5">
             {/* Optional GitHub repository URL or live typeahead search */}
             <div ref={repoBoxRef} className="space-y-2 rounded-md border border-dc-border bg-dc-subtle/70 p-3">
               <label htmlFor="gh-repo-input" className="block text-xs font-semibold uppercase tracking-wide text-dc-ink-secondary">
@@ -455,7 +455,7 @@ export default function HomePage() {
               )}
             </div>
 
-            <div>
+            <div className="flex flex-1 flex-col">
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label htmlFor="pkg-textarea" className="text-xs font-semibold uppercase tracking-wide text-dc-ink-secondary">
                   package.json contents
@@ -469,7 +469,7 @@ export default function HomePage() {
                 onChange={e => setText(e.target.value)}
                 spellCheck={false}
                 placeholder={'{\n  "dependencies": {\n    "express": "^4.21.0"\n  }\n}'}
-                className="w-full rounded-md border border-dc-border-strong bg-dc-canvas p-3 font-mono text-xs leading-relaxed text-dc-ink placeholder:text-dc-ink-muted focus:border-dc-action focus:bg-white sm:text-[13px]"
+                className="min-h-[240px] w-full flex-1 rounded-md border border-dc-border-strong bg-dc-canvas p-3 font-mono text-xs leading-relaxed text-dc-ink placeholder:text-dc-ink-muted focus:border-dc-action focus:bg-white sm:text-[13px]"
               />
             </div>
 

@@ -33,7 +33,7 @@ export default function Layout({ children }) {
       </a>
 
       <header className="sticky top-0 z-20 border-b border-dc-border bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link
             to="/"
             className="flex items-center gap-2 rounded-sm text-base font-semibold tracking-tight text-dc-ink"
@@ -76,12 +76,12 @@ export default function Layout({ children }) {
         </div>
       </header>
 
-      <main id="main-content" className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main-content" className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         {children}
       </main>
 
       <footer className="relative z-10 border-t border-dc-border bg-white/95 py-5 text-xs text-dc-ink-muted">
-        <div className="mx-auto flex max-w-6xl flex-col gap-1.5 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <span>DepCast · Metadata-only npm maintenance risk signals. Not a guarantee of safety or abandonment.</span>
           <span>Anyone with a scan link can view it. Results expire after 30 days.</span>
         </div>
