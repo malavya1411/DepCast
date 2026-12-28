@@ -113,7 +113,7 @@ export default function HomePage() {
 
       <form
         onSubmit={handleSubmit}
-        className="overflow-hidden rounded-lg border border-dc-border bg-white"
+        className="overflow-hidden rounded-lg border border-dc-border bg-white shadow-[0_2px_10px_-3px_rgba(15,23,42,0.08),0_1px_2px_rgba(15,23,42,0.04)]"
       >
         <div
           onDragOver={e => {
@@ -205,7 +205,7 @@ export default function HomePage() {
         </div>
       </form>
 
-      <section className="rounded-lg border border-dc-border bg-white p-4 sm:p-5">
+      <section className="rounded-lg border border-dc-border bg-white/95 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:p-5">
         <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-dc-ink-secondary">
           Privacy &amp; limits
         </h2>

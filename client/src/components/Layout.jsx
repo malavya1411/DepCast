@@ -1,10 +1,13 @@
 import React from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import BackgroundDecor from './BackgroundDecor.jsx';
 
 export default function Layout({ children }) {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isHome = location.pathname === '/';
 
   async function handleSignOut() {
     await signOut();
@@ -19,7 +22,9 @@ export default function Layout({ children }) {
     }`;
 
   return (
-    <div className="flex min-h-screen flex-col bg-dc-canvas text-dc-ink">
+    <div className="relative flex min-h-screen flex-col bg-dc-canvas text-dc-ink">
+      <BackgroundDecor variant={isHome ? 'home' : 'default'} />
+
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-dc-action focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
@@ -27,7 +32,7 @@ export default function Layout({ children }) {
         Skip to main content
       </a>
 
-      <header className="sticky top-0 z-20 border-b border-dc-border bg-white">
+      <header className="sticky top-0 z-20 border-b border-dc-border bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link
             to="/"
@@ -71,11 +76,11 @@ export default function Layout({ children }) {
         </div>
       </header>
 
-      <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main-content" className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         {children}
       </main>
 
-      <footer className="border-t border-dc-border bg-white py-5 text-xs text-dc-ink-muted">
+      <footer className="relative z-10 border-t border-dc-border bg-white/95 py-5 text-xs text-dc-ink-muted">
         <div className="mx-auto flex max-w-6xl flex-col gap-1.5 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <span>DepCast · Metadata-only npm maintenance risk signals. Not a guarantee of safety or abandonment.</span>
           <span>Anyone with a scan link can view it. Results expire after 30 days.</span>
