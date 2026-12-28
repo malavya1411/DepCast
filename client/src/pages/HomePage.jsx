@@ -4,10 +4,29 @@ import { useMutation } from '@tanstack/react-query';
 import { createScan, fetchGitHubPackageJson, searchGitHubRepos } from '../api/depcastApi.js';
 import Button from '../components/Button.jsx';
 import Notice from '../components/Notice.jsx';
+import StatusBadge from '../components/StatusBadge.jsx';
 import { useSlowLoading } from '../hooks/useSlowLoading.js';
 import { SAMPLE_PACKAGE_JSON } from '../utils/results.js';
 
 const MAX_UPLOAD_BYTES = 200 * 1024;
+
+const SCAN_STEPS = [
+  {
+    num: '01',
+    title: 'Read metadata only',
+    desc: 'Extracts direct dependency names and version ranges from your file, paste, or public GitHub repo. Scripts, keys, and other fields are discarded; nothing is installed or run.',
+  },
+  {
+    num: '02',
+    title: 'Analyze release history',
+    desc: 'Fetches full npm packuments and computes 8 historical release features from stable semver tags only (no prereleases, no time.modified).',
+  },
+  {
+    num: '03',
+    title: 'Rank what to check first',
+    desc: 'Scores eligible packages with lgbm-no-dl-v1 (ONNX) into High, Medium, and Lower risk bands plus 3 validated warning signals—never a verdict.',
+  },
+];
 
 function looksLikeRepoSpec(value) {
   const v = value.trim();
@@ -34,7 +53,6 @@ export default function HomePage() {
   const searchSeqRef = useRef(0);
   const skipNextSearchRef = useRef(false);
 
-  // Close dropdown when clicking outside the search box.
   useEffect(() => {
     function onDocMouseDown(e) {
       if (repoBoxRef.current && !repoBoxRef.current.contains(e.target)) {
@@ -46,7 +64,6 @@ export default function HomePage() {
     return () => document.removeEventListener('mousedown', onDocMouseDown);
   }, []);
 
-  // Live debounced typeahead search as the user types.
   useEffect(() => {
     if (skipNextSearchRef.current) {
       skipNextSearchRef.current = false;
@@ -245,199 +262,254 @@ export default function HomePage() {
   const errorMessage = clientError || serverError;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <section className="space-y-2 pt-1 sm:pt-3">
-        <h1 className="text-2xl font-semibold tracking-tight text-dc-ink sm:text-3xl">
-          Which of your dependencies may go quiet?
-        </h1>
-        <p className="text-sm leading-relaxed text-dc-ink-secondary sm:text-[15px]">
-          Upload or paste <code className="rounded bg-dc-subtle px-1.5 py-0.5 font-mono text-[13px] text-dc-ink">package.json</code>{' '}
-          to rank direct npm dependencies by the risk of publishing no stable release in the next 24 months.
-        </p>
-      </section>
+    <div className="space-y-6">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.22fr)] lg:items-start lg:gap-10">
+        {/* Left column: clear headline + how a scan works */}
+        <div className="space-y-6 lg:pt-2">
+          <section className="space-y-3">
+            <h1 className="text-3xl font-semibold tracking-tight text-dc-ink sm:text-[34px] sm:leading-tight">
+              Which of your dependencies may go quiet?
+            </h1>
+            <p className="text-sm leading-relaxed text-dc-ink-secondary sm:text-[15px]">
+              Upload or paste{' '}
+              <code className="rounded bg-dc-subtle px-1.5 py-0.5 font-mono text-[13px] text-dc-ink">
+                package.json
+              </code>{' '}
+              — or load one from a public GitHub repo — to rank direct npm dependencies by the risk of publishing no stable release in the next 24 months.
+            </p>
+          </section>
 
-      <form
-        onSubmit={handleSubmit}
-        className="overflow-hidden rounded-lg border border-dc-border bg-white shadow-[0_2px_10px_-3px_rgba(15,23,42,0.08),0_1px_2px_rgba(15,23,42,0.04)]"
-      >
-        <div
-          onDragOver={e => {
-            e.preventDefault();
-            setIsDragging(true);
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={handleDrop}
-          className={`flex flex-col gap-3 border-b border-dc-border px-4 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
-            isDragging ? 'bg-sky-50' : 'bg-dc-subtle'
-          }`}
-        >
-          <div className="flex flex-wrap items-center gap-2.5">
-            <label
-              htmlFor="pkg-file"
-              className="inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-md border border-dc-border-strong bg-white px-3.5 py-1.5 text-sm font-medium text-dc-ink hover:border-dc-action hover:bg-dc-canvas focus-within:ring-2 focus-within:ring-dc-focus focus-within:ring-offset-2"
-            >
-              <span>Upload package.json</span>
-              <input
-                id="pkg-file"
-                type="file"
-                accept=".json,application/json"
-                onChange={handleFileChange}
-                className="sr-only"
-              />
-            </label>
-            <span className="font-mono text-xs text-dc-ink-muted">
-              {fileName ? fileName : 'or drop a .json file'}
-            </span>
-          </div>
+          <section className="rounded-lg border border-dc-border bg-white/95 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:p-5">
+            <h2 className="mb-3.5 text-xs font-semibold uppercase tracking-wide text-dc-ink-secondary">
+              How a scan works
+            </h2>
+            <ol className="space-y-4">
+              {SCAN_STEPS.map(step => (
+                <li key={step.num} className="flex gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-dc-border bg-dc-subtle font-mono text-[11px] font-semibold text-dc-ink"
+                  >
+                    {step.num}
+                  </span>
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="text-sm font-semibold text-dc-ink">{step.title}</div>
+                    <p className="text-xs leading-relaxed text-dc-ink-secondary sm:text-[13px]">
+                      {step.desc}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
 
-          <Button
-            type="button"
-            variant="secondary"
-            size="md"
-            onClick={handleSample}
-            disabled={scanMutation.isPending}
-          >
-            Try a sample project
-          </Button>
+            <div className="mt-5 border-t border-dc-border pt-4 space-y-2.5">
+              <div className="text-xs font-semibold uppercase tracking-wide text-dc-ink-secondary">
+                Risk bands shown in results
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <StatusBadge status="high" />
+                <StatusBadge status="medium" />
+                <StatusBadge status="low" />
+                <StatusBadge status="already_quiet" />
+              </div>
+              <p className="text-xs text-dc-ink-muted">
+                Lower risk does not mean safe, and quiet packages can still be finished utilities.{' '}
+                <Link
+                  to="/method"
+                  className="rounded-sm font-medium text-dc-ink underline underline-offset-2 hover:text-dc-action"
+                >
+                  Read Method &amp; 2024 accuracy
+                </Link>
+              </p>
+            </div>
+          </section>
         </div>
 
-        <div className="space-y-4 p-4 sm:p-5">
-          {/* Optional GitHub repository URL or live typeahead search */}
-          <div ref={repoBoxRef} className="space-y-2 rounded-md border border-dc-border bg-dc-subtle/70 p-3">
-            <label htmlFor="gh-repo-input" className="block text-xs font-semibold uppercase tracking-wide text-dc-ink-secondary">
-              Or load from a public GitHub repo
-            </label>
-            <div className="relative flex flex-col gap-2 sm:flex-row">
-              <div className="relative flex-1">
+        {/* Right column: focused scan card */}
+        <form
+          onSubmit={handleSubmit}
+          className="overflow-hidden rounded-lg border border-dc-border bg-white shadow-[0_2px_12px_-3px_rgba(15,23,42,0.08),0_1px_2px_rgba(15,23,42,0.04)]"
+        >
+          <div
+            onDragOver={e => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            className={`flex flex-col gap-3 border-b border-dc-border px-4 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
+              isDragging ? 'bg-sky-50' : 'bg-dc-subtle'
+            }`}
+          >
+            <div className="flex flex-wrap items-center gap-2.5">
+              <label
+                htmlFor="pkg-file"
+                className="inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-md border border-dc-border-strong bg-white px-3.5 py-1.5 text-sm font-medium text-dc-ink hover:border-dc-action hover:bg-dc-canvas focus-within:ring-2 focus-within:ring-dc-focus focus-within:ring-offset-2"
+              >
+                <span>Upload package.json</span>
                 <input
-                  id="gh-repo-input"
-                  type="text"
-                  role="combobox"
-                  aria-expanded={repoDropdownOpen && (repoSearching || repoResults.length > 0)}
-                  aria-autocomplete="list"
-                  aria-controls="gh-repo-listbox"
-                  value={repoQuery}
-                  onChange={e => setRepoQuery(e.target.value)}
-                  onFocus={() => {
-                    if (repoResults.length > 0) setRepoDropdownOpen(true);
-                  }}
-                  onKeyDown={handleRepoKeyDown}
-                  autoComplete="off"
-                  placeholder="https://github.com/expressjs/express or search by name"
-                  className="min-h-[38px] w-full rounded-md border border-dc-border-strong bg-white px-3 py-1.5 text-sm text-dc-ink placeholder:text-dc-ink-muted focus:border-dc-focus focus-visible:ring-offset-0"
+                  id="pkg-file"
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={handleFileChange}
+                  className="sr-only"
                 />
+              </label>
+              <span className="font-mono text-xs text-dc-ink-muted">
+                {fileName ? fileName : 'or drop a .json file'}
+              </span>
+            </div>
 
-                {repoDropdownOpen && (repoSearching || repoResults.length > 0 || (repoQuery.trim().length >= 2 && !looksLikeRepoSpec(repoQuery))) && (
-                  <ul
-                    id="gh-repo-listbox"
-                    role="listbox"
-                    aria-label="Matching GitHub repositories"
-                    className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto divide-y divide-dc-border rounded-md border border-dc-border-strong bg-white shadow-lg"
-                  >
-                    {repoSearching && repoResults.length === 0 && (
-                      <li className="px-3 py-2.5 text-xs text-dc-ink-muted">Searching GitHub…</li>
-                    )}
-                    {!repoSearching && repoResults.length === 0 && (
-                      <li className="px-3 py-2.5 text-xs text-dc-ink-muted">
-                        No matching public repositories found.
-                      </li>
-                    )}
-                    {repoResults.map((r, idx) => (
-                      <li key={r.fullName} role="option" aria-selected={idx === repoHighlight}>
-                        <button
-                          type="button"
-                          onMouseEnter={() => setRepoHighlight(idx)}
-                          onClick={() => loadRepoPackageJson(r.fullName)}
-                          className={`flex w-full items-start justify-between gap-3 px-3 py-2 text-left text-xs transition-colors ${
-                            idx === repoHighlight ? 'bg-dc-subtle' : 'hover:bg-dc-subtle'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <div className="truncate font-mono font-semibold text-dc-ink">{r.fullName}</div>
-                            {r.description && (
-                              <div className="mt-0.5 truncate text-dc-ink-muted">{r.description}</div>
-                            )}
-                          </div>
-                          <span className="shrink-0 font-mono text-dc-ink-muted tabular-nums">
-                            {r.stars.toLocaleString()} ★
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              onClick={handleSample}
+              disabled={scanMutation.isPending}
+            >
+              Try a sample project
+            </Button>
+          </div>
+
+          <div className="space-y-4 p-4 sm:p-5">
+            {/* Optional GitHub repository URL or live typeahead search */}
+            <div ref={repoBoxRef} className="space-y-2 rounded-md border border-dc-border bg-dc-subtle/70 p-3">
+              <label htmlFor="gh-repo-input" className="block text-xs font-semibold uppercase tracking-wide text-dc-ink-secondary">
+                Or load from a public GitHub repo
+              </label>
+              <div className="relative flex flex-col gap-2 sm:flex-row">
+                <div className="relative flex-1">
+                  <input
+                    id="gh-repo-input"
+                    type="text"
+                    role="combobox"
+                    aria-expanded={repoDropdownOpen && (repoSearching || repoResults.length > 0)}
+                    aria-autocomplete="list"
+                    aria-controls="gh-repo-listbox"
+                    value={repoQuery}
+                    onChange={e => setRepoQuery(e.target.value)}
+                    onFocus={() => {
+                      if (repoResults.length > 0) setRepoDropdownOpen(true);
+                    }}
+                    onKeyDown={handleRepoKeyDown}
+                    autoComplete="off"
+                    placeholder="https://github.com/expressjs/express or search by name"
+                    className="min-h-[38px] w-full rounded-md border border-dc-border-strong bg-white px-3 py-1.5 text-sm text-dc-ink placeholder:text-dc-ink-muted focus:border-dc-focus focus-visible:ring-offset-0"
+                  />
+
+                  {repoDropdownOpen && (repoSearching || repoResults.length > 0 || (repoQuery.trim().length >= 2 && !looksLikeRepoSpec(repoQuery))) && (
+                    <ul
+                      id="gh-repo-listbox"
+                      role="listbox"
+                      aria-label="Matching GitHub repositories"
+                      className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto divide-y divide-dc-border rounded-md border border-dc-border-strong bg-white shadow-lg"
+                    >
+                      {repoSearching && repoResults.length === 0 && (
+                        <li className="px-3 py-2.5 text-xs text-dc-ink-muted">Searching GitHub…</li>
+                      )}
+                      {!repoSearching && repoResults.length === 0 && (
+                        <li className="px-3 py-2.5 text-xs text-dc-ink-muted">
+                          No matching public repositories found.
+                        </li>
+                      )}
+                      {repoResults.map((r, idx) => (
+                        <li key={r.fullName} role="option" aria-selected={idx === repoHighlight}>
+                          <button
+                            type="button"
+                            onMouseEnter={() => setRepoHighlight(idx)}
+                            onClick={() => loadRepoPackageJson(r.fullName)}
+                            className={`flex w-full items-start justify-between gap-3 px-3 py-2 text-left text-xs transition-colors ${
+                              idx === repoHighlight ? 'bg-dc-subtle' : 'hover:bg-dc-subtle'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate font-mono font-semibold text-dc-ink">{r.fullName}</div>
+                              {r.description && (
+                                <div className="mt-0.5 truncate text-dc-ink-muted">{r.description}</div>
+                              )}
+                            </div>
+                            <span className="shrink-0 font-mono text-dc-ink-muted tabular-nums">
+                              {r.stars.toLocaleString()} ★
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  onClick={handleRepoLookup}
+                  disabled={repoBusy || scanMutation.isPending}
+                  className="shrink-0"
+                >
+                  {repoBusy ? 'Loading…' : looksLikeRepoSpec(repoQuery) ? 'Load package.json' : 'Search GitHub'}
+                </Button>
               </div>
 
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                onClick={handleRepoLookup}
-                disabled={repoBusy || scanMutation.isPending}
-                className="shrink-0"
-              >
-                {repoBusy ? 'Loading…' : looksLikeRepoSpec(repoQuery) ? 'Load package.json' : 'Search GitHub'}
-              </Button>
+              {repoNotice && (
+                <Notice tone="success">{repoNotice}</Notice>
+              )}
             </div>
 
-            {repoNotice && (
-              <Notice tone="success">{repoNotice}</Notice>
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label htmlFor="pkg-textarea" className="text-xs font-semibold uppercase tracking-wide text-dc-ink-secondary">
+                  package.json contents
+                </label>
+                <span className="font-mono text-xs text-dc-ink-muted">max 200 KB · 200 deps</span>
+              </div>
+              <textarea
+                id="pkg-textarea"
+                rows={11}
+                value={text}
+                onChange={e => setText(e.target.value)}
+                spellCheck={false}
+                placeholder={'{\n  "dependencies": {\n    "express": "^4.21.0"\n  }\n}'}
+                className="w-full rounded-md border border-dc-border-strong bg-dc-canvas p-3 font-mono text-xs leading-relaxed text-dc-ink placeholder:text-dc-ink-muted focus:border-dc-action focus:bg-white sm:text-[13px]"
+              />
+            </div>
+
+            {errorMessage && (
+              <Notice tone="error">{errorMessage}</Notice>
             )}
-          </div>
 
-          <div>
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <label htmlFor="pkg-textarea" className="text-xs font-semibold uppercase tracking-wide text-dc-ink-secondary">
-                package.json contents
-              </label>
-              <span className="font-mono text-xs text-dc-ink-muted">max 200 KB · 200 deps</span>
+            {isSlow && (
+              <Notice tone="info">
+                The server is waking up (free hosting sleeps after inactivity). Your scan should finish in 30–60 seconds…
+              </Notice>
+            )}
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                disabled={scanMutation.isPending}
+                className="w-full sm:w-auto"
+              >
+                {scanMutation.isPending ? 'Scanning registry metadata…' : 'Scan dependencies'}
+              </Button>
+              <Link
+                to="/method"
+                className="rounded-sm text-center text-sm font-medium text-dc-ink-secondary underline underline-offset-2 hover:text-dc-ink sm:text-right"
+              >
+                How it works &amp; accuracy
+              </Link>
             </div>
-            <textarea
-              id="pkg-textarea"
-              rows={10}
-              value={text}
-              onChange={e => setText(e.target.value)}
-              spellCheck={false}
-              placeholder={'{\n  "dependencies": {\n    "express": "^4.21.0"\n  }\n}'}
-              className="w-full rounded-md border border-dc-border-strong bg-dc-canvas p-3 font-mono text-xs leading-relaxed text-dc-ink placeholder:text-dc-ink-muted focus:border-dc-action focus:bg-white sm:text-[13px]"
-            />
           </div>
+        </form>
+      </div>
 
-          {errorMessage && (
-            <Notice tone="error">{errorMessage}</Notice>
-          )}
-
-          {isSlow && (
-            <Notice tone="info">
-              The server is waking up (free hosting sleeps after inactivity). Your scan should finish in 30–60 seconds…
-            </Notice>
-          )}
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              disabled={scanMutation.isPending}
-              className="w-full sm:w-auto"
-            >
-              {scanMutation.isPending ? 'Scanning registry metadata…' : 'Scan dependencies'}
-            </Button>
-            <Link
-              to="/method"
-              className="rounded-sm text-center text-sm font-medium text-dc-ink-secondary underline underline-offset-2 hover:text-dc-ink sm:text-right"
-            >
-              How it works &amp; accuracy
-            </Link>
-          </div>
-        </div>
-      </form>
-
+      {/* Full-width Privacy & limits footer card */}
       <section className="rounded-lg border border-dc-border bg-white/95 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:p-5">
         <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-dc-ink-secondary">
           Privacy &amp; limits
         </h2>
-        <ul className="grid gap-x-6 gap-y-2 text-xs leading-relaxed text-dc-ink-secondary sm:grid-cols-2 sm:text-[13px]">
+        <ul className="grid gap-x-6 gap-y-2 text-xs leading-relaxed text-dc-ink-secondary sm:grid-cols-2 lg:grid-cols-3 sm:text-[13px]">
           <li>Reads only dependency names and version ranges. Scripts, keys, and all other fields are discarded.</li>
           <li>Never installs or runs code from scanned packages. Local, git, and URL specs are skipped.</li>
           <li>Maximum 200 KB file and 200 direct dependencies per scan (no silent truncation).</li>
