@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { createScan, fetchGitHubPackageJson, searchGitHubRepos } from '../api/depcastApi.js';
@@ -25,8 +25,62 @@ export default function HomePage() {
   const [fileName, setFileName] = useState('');
   const [repoQuery, setRepoQuery] = useState('');
   const [repoResults, setRepoResults] = useState([]);
+  const [repoDropdownOpen, setRepoDropdownOpen] = useState(false);
+  const [repoSearching, setRepoSearching] = useState(false);
+  const [repoHighlight, setRepoHighlight] = useState(-1);
   const [repoBusy, setRepoBusy] = useState(false);
   const [repoNotice, setRepoNotice] = useState('');
+  const repoBoxRef = useRef(null);
+  const searchSeqRef = useRef(0);
+  const skipNextSearchRef = useRef(false);
+
+  // Close dropdown when clicking outside the search box.
+  useEffect(() => {
+    function onDocMouseDown(e) {
+      if (repoBoxRef.current && !repoBoxRef.current.contains(e.target)) {
+        setRepoDropdownOpen(false);
+        setRepoHighlight(-1);
+      }
+    }
+    document.addEventListener('mousedown', onDocMouseDown);
+    return () => document.removeEventListener('mousedown', onDocMouseDown);
+  }, []);
+
+  // Live debounced typeahead search as the user types.
+  useEffect(() => {
+    if (skipNextSearchRef.current) {
+      skipNextSearchRef.current = false;
+      return;
+    }
+    const q = repoQuery.trim();
+    if (q.length < 2 || looksLikeRepoSpec(q)) {
+      setRepoResults([]);
+      setRepoSearching(false);
+      setRepoHighlight(-1);
+      if (!q) setRepoDropdownOpen(false);
+      return;
+    }
+
+    const seq = ++searchSeqRef.current;
+    setRepoSearching(true);
+    setRepoDropdownOpen(true);
+
+    const timer = setTimeout(async () => {
+      try {
+        const data = await searchGitHubRepos(q);
+        if (seq !== searchSeqRef.current) return;
+        setRepoResults(data.repos || []);
+        setRepoHighlight(-1);
+      } catch {
+        if (seq !== searchSeqRef.current) return;
+        setRepoResults([]);
+      } finally {
+        if (seq === searchSeqRef.current) setRepoSearching(false);
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [repoQuery]);
 
   const scanMutation = useMutation({
     mutationFn: pkg => createScan(pkg, { onWakingUp: setWakingUp }),
@@ -107,6 +161,10 @@ export default function HomePage() {
     setClientError('');
     setRepoNotice('');
     setRepoBusy(true);
+    setRepoDropdownOpen(false);
+    setRepoHighlight(-1);
+    skipNextSearchRef.current = true;
+    setRepoQuery(repoRef);
     try {
       const data = await fetchGitHubPackageJson(repoRef);
       setText(data.rawText);
@@ -134,17 +192,48 @@ export default function HomePage() {
       return;
     }
 
-    setRepoBusy(true);
+    const seq = ++searchSeqRef.current;
+    setRepoSearching(true);
+    setRepoDropdownOpen(true);
     try {
       const data = await searchGitHubRepos(q);
+      if (seq !== searchSeqRef.current) return;
       setRepoResults(data.repos || []);
+      setRepoHighlight(-1);
       if (!data.repos?.length) {
         setClientError(`No public GitHub repositories found for "${q}".`);
       }
     } catch (err) {
+      if (seq !== searchSeqRef.current) return;
       setClientError(err?.message || 'GitHub search failed.');
     } finally {
-      setRepoBusy(false);
+      if (seq === searchSeqRef.current) setRepoSearching(false);
+    }
+  }
+
+  function handleRepoKeyDown(e) {
+    if (e.key === 'ArrowDown' && repoDropdownOpen && repoResults.length > 0) {
+      e.preventDefault();
+      setRepoHighlight(prev => (prev + 1) % repoResults.length);
+      return;
+    }
+    if (e.key === 'ArrowUp' && repoDropdownOpen && repoResults.length > 0) {
+      e.preventDefault();
+      setRepoHighlight(prev => (prev <= 0 ? repoResults.length - 1 : prev - 1));
+      return;
+    }
+    if (e.key === 'Escape') {
+      setRepoDropdownOpen(false);
+      setRepoHighlight(-1);
+      return;
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (repoDropdownOpen && repoHighlight >= 0 && repoResults[repoHighlight]) {
+        loadRepoPackageJson(repoResults[repoHighlight].fullName);
+      } else {
+        handleRepoLookup();
+      }
     }
   }
 
@@ -213,26 +302,72 @@ export default function HomePage() {
         </div>
 
         <div className="space-y-4 p-4 sm:p-5">
-          {/* Optional GitHub repository URL or search */}
-          <div className="space-y-2 rounded-md border border-dc-border bg-dc-subtle/70 p-3">
+          {/* Optional GitHub repository URL or live typeahead search */}
+          <div ref={repoBoxRef} className="space-y-2 rounded-md border border-dc-border bg-dc-subtle/70 p-3">
             <label htmlFor="gh-repo-input" className="block text-xs font-semibold uppercase tracking-wide text-dc-ink-secondary">
               Or load from a public GitHub repo
             </label>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <input
-                id="gh-repo-input"
-                type="text"
-                value={repoQuery}
-                onChange={e => setRepoQuery(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleRepoLookup();
-                  }
-                }}
-                placeholder="https://github.com/expressjs/express or search by name"
-                className="min-h-[38px] flex-1 rounded-md border border-dc-border-strong bg-white px-3 py-1.5 text-sm text-dc-ink placeholder:text-dc-ink-muted focus:border-dc-action"
-              />
+            <div className="relative flex flex-col gap-2 sm:flex-row">
+              <div className="relative flex-1">
+                <input
+                  id="gh-repo-input"
+                  type="text"
+                  role="combobox"
+                  aria-expanded={repoDropdownOpen && (repoSearching || repoResults.length > 0)}
+                  aria-autocomplete="list"
+                  aria-controls="gh-repo-listbox"
+                  value={repoQuery}
+                  onChange={e => setRepoQuery(e.target.value)}
+                  onFocus={() => {
+                    if (repoResults.length > 0) setRepoDropdownOpen(true);
+                  }}
+                  onKeyDown={handleRepoKeyDown}
+                  autoComplete="off"
+                  placeholder="https://github.com/expressjs/express or search by name"
+                  className="min-h-[38px] w-full rounded-md border border-dc-border-strong bg-white px-3 py-1.5 text-sm text-dc-ink placeholder:text-dc-ink-muted focus:border-dc-focus focus-visible:ring-offset-0"
+                />
+
+                {repoDropdownOpen && (repoSearching || repoResults.length > 0 || (repoQuery.trim().length >= 2 && !looksLikeRepoSpec(repoQuery))) && (
+                  <ul
+                    id="gh-repo-listbox"
+                    role="listbox"
+                    aria-label="Matching GitHub repositories"
+                    className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto divide-y divide-dc-border rounded-md border border-dc-border-strong bg-white shadow-lg"
+                  >
+                    {repoSearching && repoResults.length === 0 && (
+                      <li className="px-3 py-2.5 text-xs text-dc-ink-muted">Searching GitHub…</li>
+                    )}
+                    {!repoSearching && repoResults.length === 0 && (
+                      <li className="px-3 py-2.5 text-xs text-dc-ink-muted">
+                        No matching public repositories found.
+                      </li>
+                    )}
+                    {repoResults.map((r, idx) => (
+                      <li key={r.fullName} role="option" aria-selected={idx === repoHighlight}>
+                        <button
+                          type="button"
+                          onMouseEnter={() => setRepoHighlight(idx)}
+                          onClick={() => loadRepoPackageJson(r.fullName)}
+                          className={`flex w-full items-start justify-between gap-3 px-3 py-2 text-left text-xs transition-colors ${
+                            idx === repoHighlight ? 'bg-dc-subtle' : 'hover:bg-dc-subtle'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate font-mono font-semibold text-dc-ink">{r.fullName}</div>
+                            {r.description && (
+                              <div className="mt-0.5 truncate text-dc-ink-muted">{r.description}</div>
+                            )}
+                          </div>
+                          <span className="shrink-0 font-mono text-dc-ink-muted tabular-nums">
+                            {r.stars.toLocaleString()} ★
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
               <Button
                 type="button"
                 variant="secondary"
@@ -244,33 +379,6 @@ export default function HomePage() {
                 {repoBusy ? 'Loading…' : looksLikeRepoSpec(repoQuery) ? 'Load package.json' : 'Search GitHub'}
               </Button>
             </div>
-
-            {repoResults.length > 0 && (
-              <ul
-                className="divide-y divide-dc-border rounded-md border border-dc-border bg-white"
-                aria-label="Matching GitHub repositories"
-              >
-                {repoResults.map(r => (
-                  <li key={r.fullName}>
-                    <button
-                      type="button"
-                      onClick={() => loadRepoPackageJson(r.fullName)}
-                      className="flex w-full items-start justify-between gap-3 px-3 py-2 text-left text-xs transition-colors hover:bg-dc-subtle focus-visible:bg-dc-subtle"
-                    >
-                      <div className="min-w-0">
-                        <div className="truncate font-mono font-semibold text-dc-ink">{r.fullName}</div>
-                        {r.description && (
-                          <div className="mt-0.5 truncate text-dc-ink-muted">{r.description}</div>
-                        )}
-                      </div>
-                      <span className="shrink-0 font-mono text-dc-ink-muted tabular-nums">
-                        {r.stars.toLocaleString()} ★
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
 
             {repoNotice && (
               <Notice tone="success">{repoNotice}</Notice>
