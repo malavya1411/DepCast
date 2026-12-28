@@ -11,6 +11,7 @@ export const CONFIG = {
   rateLimitMaxScanReads: 60,                   // 60 scan reads/deletes per IP per window
   rateLimitMaxProjects: 60,                    // 60 project reads per IP per window
   rateLimitMaxProjectWrites: 15,               // 15 project creates/deletes per IP per window
+  rateLimitMaxGitHub: 20,                      // 20 GitHub repo lookups/searches per IP per window
   maxProjectsPerUser: 20,                      // Cap saved projects per authenticated user
   downloadFloorChecked: false,                 // Training >=1,000 dl floor is NOT checked live
   maxWarningSignals: 3,

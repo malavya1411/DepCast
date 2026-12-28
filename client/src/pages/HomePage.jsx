@@ -1,13 +1,20 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { createScan } from '../api/depcastApi.js';
+import { createScan, fetchGitHubPackageJson, searchGitHubRepos } from '../api/depcastApi.js';
 import Button from '../components/Button.jsx';
 import Notice from '../components/Notice.jsx';
 import { useSlowLoading } from '../hooks/useSlowLoading.js';
 import { SAMPLE_PACKAGE_JSON } from '../utils/results.js';
 
 const MAX_UPLOAD_BYTES = 200 * 1024;
+
+function looksLikeRepoSpec(value) {
+  const v = value.trim();
+  if (!v) return false;
+  if (/^(https?:\/\/)?(www\.)?github\.com\//i.test(v)) return true;
+  return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(\.git)?$/.test(v);
+}
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -16,6 +23,10 @@ export default function HomePage() {
   const [wakingUp, setWakingUp] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [fileName, setFileName] = useState('');
+  const [repoQuery, setRepoQuery] = useState('');
+  const [repoResults, setRepoResults] = useState([]);
+  const [repoBusy, setRepoBusy] = useState(false);
+  const [repoNotice, setRepoNotice] = useState('');
 
   const scanMutation = useMutation({
     mutationFn: pkg => createScan(pkg, { onWakingUp: setWakingUp }),
@@ -86,8 +97,55 @@ export default function HomePage() {
 
   function handleSample() {
     setClientError('');
+    setRepoNotice('');
+    setRepoResults([]);
     setFileName('sample-package.json');
     setText(JSON.stringify(SAMPLE_PACKAGE_JSON, null, 2));
+  }
+
+  async function loadRepoPackageJson(repoRef) {
+    setClientError('');
+    setRepoNotice('');
+    setRepoBusy(true);
+    try {
+      const data = await fetchGitHubPackageJson(repoRef);
+      setText(data.rawText);
+      setFileName(`${data.fullName}/${data.path}`);
+      setRepoResults([]);
+      setRepoNotice(`Loaded ${data.path} from ${data.fullName}. Click Scan dependencies to analyze.`);
+    } catch (err) {
+      setClientError(err?.message || 'Could not load package.json from GitHub.');
+    } finally {
+      setRepoBusy(false);
+    }
+  }
+
+  async function handleRepoLookup() {
+    const q = repoQuery.trim();
+    if (!q) {
+      setClientError('Paste a GitHub repo URL, owner/repo, or enter a search term.');
+      return;
+    }
+    setClientError('');
+    setRepoNotice('');
+
+    if (looksLikeRepoSpec(q)) {
+      await loadRepoPackageJson(q);
+      return;
+    }
+
+    setRepoBusy(true);
+    try {
+      const data = await searchGitHubRepos(q);
+      setRepoResults(data.repos || []);
+      if (!data.repos?.length) {
+        setClientError(`No public GitHub repositories found for "${q}".`);
+      }
+    } catch (err) {
+      setClientError(err?.message || 'GitHub search failed.');
+    } finally {
+      setRepoBusy(false);
+    }
   }
 
   const serverError = scanMutation.error
@@ -155,6 +213,70 @@ export default function HomePage() {
         </div>
 
         <div className="space-y-4 p-4 sm:p-5">
+          {/* Optional GitHub repository URL or search */}
+          <div className="space-y-2 rounded-md border border-dc-border bg-dc-subtle/70 p-3">
+            <label htmlFor="gh-repo-input" className="block text-xs font-semibold uppercase tracking-wide text-dc-ink-secondary">
+              Or load from a public GitHub repo
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="gh-repo-input"
+                type="text"
+                value={repoQuery}
+                onChange={e => setRepoQuery(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleRepoLookup();
+                  }
+                }}
+                placeholder="https://github.com/expressjs/express or search by name"
+                className="min-h-[38px] flex-1 rounded-md border border-dc-border-strong bg-white px-3 py-1.5 text-sm text-dc-ink placeholder:text-dc-ink-muted focus:border-dc-action"
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                onClick={handleRepoLookup}
+                disabled={repoBusy || scanMutation.isPending}
+                className="shrink-0"
+              >
+                {repoBusy ? 'Loading…' : looksLikeRepoSpec(repoQuery) ? 'Load package.json' : 'Search GitHub'}
+              </Button>
+            </div>
+
+            {repoResults.length > 0 && (
+              <ul
+                className="divide-y divide-dc-border rounded-md border border-dc-border bg-white"
+                aria-label="Matching GitHub repositories"
+              >
+                {repoResults.map(r => (
+                  <li key={r.fullName}>
+                    <button
+                      type="button"
+                      onClick={() => loadRepoPackageJson(r.fullName)}
+                      className="flex w-full items-start justify-between gap-3 px-3 py-2 text-left text-xs transition-colors hover:bg-dc-subtle focus-visible:bg-dc-subtle"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate font-mono font-semibold text-dc-ink">{r.fullName}</div>
+                        {r.description && (
+                          <div className="mt-0.5 truncate text-dc-ink-muted">{r.description}</div>
+                        )}
+                      </div>
+                      <span className="shrink-0 font-mono text-dc-ink-muted tabular-nums">
+                        {r.stars.toLocaleString()} ★
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {repoNotice && (
+              <Notice tone="success">{repoNotice}</Notice>
+            )}
+          </div>
+
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <label htmlFor="pkg-textarea" className="text-xs font-semibold uppercase tracking-wide text-dc-ink-secondary">
@@ -214,6 +336,7 @@ export default function HomePage() {
           <li>The 1,000-download training floor is <strong className="font-semibold text-dc-ink">not</strong> checked during live scans.</li>
           <li>Anyone with a scan link can view its results. Scan results expire and are deleted after 30 days.</li>
           <li>Optional GitHub sign-in requests no repository access and stores only your email and basic GitHub profile.</li>
+          <li>Public GitHub repo lookups read only the repo&apos;s <code className="font-mono text-xs">package.json</code> using a server-side token (no private repos).</li>
         </ul>
       </section>
     </div>

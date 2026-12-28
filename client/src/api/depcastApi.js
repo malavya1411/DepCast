@@ -84,3 +84,15 @@ export function deleteProject(projectId, accessToken, opts) {
     headers: authHeaders(accessToken),
   }, opts);
 }
+
+export function searchGitHubRepos(query, opts) {
+  return request(`/api/github/search?q=${encodeURIComponent(query)}`, {}, opts);
+}
+
+export function fetchGitHubPackageJson(repo, path, opts) {
+  return request('/api/github/package-json', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ repo, ...(path ? { path } : {}) }),
+  }, opts);
+}

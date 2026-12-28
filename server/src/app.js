@@ -7,6 +7,7 @@ import { parsePackageJson, sanitizeDeclaredVersion } from './services/parsePacka
 import { fetchFullPackument, getPackumentWithCache } from './services/registry.js';
 import { runScanBatch, evaluatePackageDoc, buildQuarterlyReleases } from './services/scanner.js';
 import { createRequireAuth } from './middleware/requireAuth.js';
+import { searchGitHubRepos, fetchGitHubPackageJson } from './services/github.js';
 
 export function parseTrustProxy(value) {
   if (value === undefined || value === null || value === '' || value === 'false' || value === '0') return false;
@@ -33,6 +34,9 @@ export function createApp({
   scanReadRateLimitMax = CONFIG.rateLimitMaxScanReads,
   projectReadRateLimitMax = CONFIG.rateLimitMaxProjects,
   projectWriteRateLimitMax = CONFIG.rateLimitMaxProjectWrites,
+  githubRateLimitMax = CONFIG.rateLimitMaxGitHub,
+  githubSearchImpl = searchGitHubRepos,
+  githubFetchPackageJsonImpl = fetchGitHubPackageJson,
   verifyToken = token => store.verifyAccessToken?.(token),
   trustProxy = parseTrustProxy(process.env.TRUST_PROXY),
   corsOrigins = parseAllowedOrigins(process.env.CORS_ORIGIN),
@@ -105,6 +109,14 @@ export function createApp({
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: 'Too many project changes. Please try again later.' },
+  });
+
+  const githubLimiter = rateLimit({
+    windowMs: CONFIG.rateLimitWindowMs,
+    limit: githubRateLimitMax,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many GitHub repository lookups. Please try again later.' },
   });
 
   const requireAuth = createRequireAuth({ verifyToken });
@@ -349,6 +361,38 @@ export function createApp({
       const deleted = await store.deleteProjectForUser(req.params.id, req.user.id);
       if (!deleted) return res.status(404).json({ error: 'Project not found.' });
       res.status(200).json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Public GitHub repository search & package.json lookup (server-side GITHUB_TOKEN only).
+  app.get('/api/github/search', githubLimiter, async (req, res, next) => {
+    try {
+      const result = await githubSearchImpl(req.query.q);
+      if (!result.ok) {
+        return res.status(result.status || 502).json({ error: result.error });
+      }
+      res.json({ repos: result.repos });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/github/package-json', githubLimiter, async (req, res, next) => {
+    try {
+      const repoInput = req.body?.repo;
+      const explicitPath = req.body?.path;
+      const result = await githubFetchPackageJsonImpl(repoInput, { path: explicitPath });
+      if (!result.ok) {
+        return res.status(result.status || 502).json({ error: result.error });
+      }
+      res.json({
+        fullName: result.fullName,
+        path: result.path,
+        repoUrl: result.repoUrl,
+        rawText: result.rawText,
+      });
     } catch (err) {
       next(err);
     }
